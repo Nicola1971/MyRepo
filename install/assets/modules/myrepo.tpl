@@ -1,0 +1,21 @@
+//<?php
+/**
+ * MyRepo
+ *
+ * JSON catalogs for MyExtras, from the extras pages of the site and their GitHub releases
+ *
+ * @category    module
+ * @version     1.0.0
+ * @author      Nicola Lambathakis http://www.tattoocms.it/
+ * @icon        fa fa-book
+ * @internal    @properties &catalog_file=Catalog file (path from site root);string;extraspackages.json &parents=Folders with the extras pages (resource ids, comma separated, empty: whole site);string; &github_token=GitHub token (optional, read-only);string; &tv_github=TV: GitHub repository;string;Github-URL &tv_version=TV: version (updated from GitHub);string;Version &tv_date=TV: release date (updated from GitHub);string;ReleaseDate &tv_file=TV: download link (updated from GitHub);string;downloadlink &tv_type=TV: element type;string;ExtrasType &tv_category=TV: category;string;ExtrasCategory &tv_image=TV: image;string;Thumbnail &tv_favorite=TV: favorite;string;favorite &tv_featured=TV: featured;string;featured &tv_name=TV: element name in the manager (optional);string; &author=Default author;string; &homepage=Extra link in MyExtras;list;repository,page;repository &max_versions=Versions per extra;string;10 &ssl_verify=Verify SSL certificates;list;yes,no;yes
+ * @internal    @guid myrepo4c81d2e7f09b35a6
+ * @internal    @shareparams 0
+ * @internal    @modx_category Manager and Admin
+ * @internal    @installset base
+ * @lastupdate  25/12/2026
+ * @documentation https://github.com/Nicola1971/MyRepo/
+ * @reportissues https://github.com/Nicola1971/MyRepo/issues
+ */
+
+include_once(MODX_BASE_PATH . 'assets/modules/myrepo/core.php');

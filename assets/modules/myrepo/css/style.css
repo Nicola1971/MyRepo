@@ -1,0 +1,28 @@
+.mr-main {padding: 0 20px 30px;}
+.mr-bar {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px;}
+.mr-bar .form-control {width: 260px; max-width: 100%;}
+.mr-bar label {margin: 0; cursor: pointer;}
+.mr-catalog {margin: 0 0 10px; overflow-wrap: anywhere;}
+.mr-scroll {overflow-x: auto;}
+.mr-table td {vertical-align: top;}
+.mr-nowrap {white-space: nowrap;}
+.mr-note {display: inline-block; margin-left: 8px; font-size: 12px; color: #6b7280;}
+td > div.mr-note {margin-left: 0;}
+.mr-problem {color: #a94d00;}
+.mr-empty {padding: 20px !important; text-align: center;}
+.mr-one {border: 0; background: transparent; color: #0e80cb; cursor: pointer; padding: 2px 6px;}
+.mr-one:disabled {opacity: .4; cursor: default;}
+.mr-msg {padding: 10px 14px; margin-bottom: 8px; border: 1px solid; border-radius: 4px;}
+.mr-msg ul {margin: 6px 0 0; padding-left: 20px; max-height: 260px; overflow: auto;}
+.mr-ok {background: #e8f6ea; border-color: #a9d8b0; color: #1d5a28;}
+.mr-info {background: #e8f3fb; border-color: #a8cfea; color: #134f78;}
+.mr-warn {background: #fdf4e0; border-color: #ecd197; color: #6e4b00;}
+.mr-error {background: #fbeaea; border-color: #e6aeae; color: #842020;}
+.darkness .mr-note {color: #a3a9b3;}
+.darkness .mr-problem {color: #f0ad4e;}
+.darkness .mr-one {color: #4fb0ee;}
+.darkness .mr-table {color: #ccc;}
+.darkness .mr-ok {background: #1f3524; border-color: #35633f; color: #b5e0bd;}
+.darkness .mr-info {background: #1c3140; border-color: #2f5876; color: #b3d8f0;}
+.darkness .mr-warn {background: #3a301a; border-color: #6d5826; color: #f0d79c;}
+.darkness .mr-error {background: #3d2222; border-color: #743a3a; color: #f0b9b9;}

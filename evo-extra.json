@@ -1,0 +1,8 @@
+{
+  "name": "MyRepo",
+  "type": "module",
+  "name_in_evo": "MyRepo",
+  "category": "Manager",
+  "description": "JSON catalogs for MyExtras, from the extras pages of the site and their GitHub releases",
+  "author": "Nicola1971"
+}
