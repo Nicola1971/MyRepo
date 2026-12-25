@@ -47,4 +47,13 @@ return array(
     'err_catalog_name' => 'Invalid catalog file name: %s. Use a path from the site root that ends with .json',
     'err_catalog_foreign' => 'The file %s already exists and was not created by MyRepo: rename it, or choose another name in the module configuration.',
     'err_empty' => 'No extra to publish: the catalog was not changed.',
+    // snippet (&lang)
+    'l_stars' => 'Stars',
+    'l_forks' => 'Forks',
+    'l_issues' => 'Open issues',
+    'l_license' => 'License',
+    'l_pushed' => 'Last commit',
+    'l_report' => 'Report an issue',
+    'l_download' => 'Download',
+    'l_all' => 'All releases on GitHub',
 );

@@ -5,7 +5,7 @@
  * Changelog and GitHub box for the page of an extra, from the data saved by the MyRepo module
  *
  * @category    snippet
- * @version     1.0.1
+ * @version     1.0.2
  * @author      Nicola Lambathakis http://www.tattoocms.it/
  * @internal    @modx_category Manager and Admin
  * @internal    @installset base
@@ -16,7 +16,7 @@
 
 // [[MyRepo? &show=`github`]]
 // [[MyRepo? &show=`changelog` &limit=`1`]]
-// &show (changelog, github), &limit (0: all), &open (yes, no: first version open), &lang (en, it), &id,
+// &show (changelog, github), &limit (0: all), &open (yes, no: first version open), &lang (en, it, de, es, fr, nl, ru, uk), &id,
 // &tpl, &outerTpl (chunk name, or @FILE:name.html; examples in assets/snippets/myrepo/tpl/)
 $myRepoLib = MODX_BASE_PATH . 'assets/modules/myrepo/lib.php';
 if (!is_file($myRepoLib)) {

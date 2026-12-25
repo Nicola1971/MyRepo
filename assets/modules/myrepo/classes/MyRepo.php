@@ -587,15 +587,19 @@ class MyRepo
 
     // ------------------------------------------------------------------ lingue
 
-    /** Inglese come base; "italian", "italian-utf8" (Evo 1.4) e "it" (Evo 3) → italiano */
+    /**
+     * Testi nella lingua indicata, con l'inglese come base. Evo 1.4 usa nomi ("italian", "russian-UTF8"),
+     * Evo 3 e lo snippet codici ("it", "ru").
+     */
     public static function lang($name)
     {
-        $L = include dirname(__DIR__) . '/lang/en.php';
-        $n = strtolower((string)$name);
-        if ($n === 'it' || strpos($n, 'italian') === 0) {
-            $L = array_merge($L, include dirname(__DIR__) . '/lang/it.php');
-        }
-        return $L;
+        $names = array('english' => 'en', 'italian' => 'it', 'german' => 'de', 'spanish' => 'es', 'francais' => 'fr',
+            'nederlands' => 'nl', 'russian' => 'ru', 'ukrainian' => 'uk');
+        $n = preg_replace('/[-_].*$/', '', strtolower(trim((string)$name)));
+        $code = isset($names[$n]) ? $names[$n] : (in_array($n, $names, true) ? $n : 'en');
+        $dir = dirname(__DIR__) . '/lang/';
+        $L = include $dir . 'en.php';
+        return $code === 'en' ? $L : array_merge($L, include $dir . $code . '.php');
     }
 
     public static function text(array $lang, array $msg)

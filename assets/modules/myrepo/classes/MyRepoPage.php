@@ -7,20 +7,12 @@ class MyRepoPage
     private $opt;
     private $L;
 
-    private static $labels = array(
-        'en' => array('stars' => 'Stars', 'forks' => 'Forks', 'issues' => 'Open issues', 'license' => 'License',
-            'pushed' => 'Last commit', 'report' => 'Report an issue', 'download' => 'Download', 'all' => 'All releases on GitHub'),
-        'it' => array('stars' => 'Stelle', 'forks' => 'Fork', 'issues' => 'Issue aperte', 'license' => 'Licenza',
-            'pushed' => 'Ultimo commit', 'report' => 'Segnala un problema', 'download' => 'Scarica', 'all' => 'Tutte le release su GitHub'),
-    );
-
     public function __construct($modx, array $data, array $opt)
     {
         $this->modx = $modx;
         $this->data = $data;
         $this->opt = $opt;
-        $lang = isset($opt['lang']) ? strtolower(trim((string)$opt['lang'])) : 'en';
-        $this->L = self::$labels[isset(self::$labels[$lang]) ? $lang : 'en'];
+        $this->L = MyRepo::lang(isset($opt['lang']) ? $opt['lang'] : 'en');
     }
 
     /** Codice dello snippet */
@@ -89,7 +81,9 @@ class MyRepoPage
         } while ($n);
         $r = array();
         foreach ($this->L as $k => $v) {
-            $r['[+l_' . $k . '+]'] = $v;
+            if (strpos($k, 'l_') === 0) {
+                $r['[+' . $k . '+]'] = $v;
+            }
         }
         foreach ($ph as $k => $v) {
             $r['[+' . $k . '+]'] = (string)$v;

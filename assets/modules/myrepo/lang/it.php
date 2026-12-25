@@ -47,4 +47,13 @@ return array(
     'err_catalog_name' => 'Nome del file del catalogo non valido: %s. Usa un percorso dalla root del sito che finisca con .json',
     'err_catalog_foreign' => 'Il file %s esiste già e non è stato creato da MyRepo: rinominalo, o scegli un altro nome nella configurazione del modulo.',
     'err_empty' => 'Nessun extra da pubblicare: il catalogo non è stato modificato.',
+    // snippet (&lang)
+    'l_stars' => 'Stelle',
+    'l_forks' => 'Fork',
+    'l_issues' => 'Issue aperte',
+    'l_license' => 'Licenza',
+    'l_pushed' => 'Ultimo commit',
+    'l_report' => 'Segnala un problema',
+    'l_download' => 'Scarica',
+    'l_all' => 'Tutte le release su GitHub',
 );
