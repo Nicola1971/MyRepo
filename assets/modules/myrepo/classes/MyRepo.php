@@ -11,7 +11,7 @@ class MyRepo
     private $tvs = null;
 
     /** Campi del catalogo → parametro del modulo con il nome della TV */
-    private static $fields = array('github', 'version', 'date', 'file', 'type', 'category', 'image', 'favorite', 'featured', 'name');
+    private static $fields = array('github', 'version', 'date', 'file', 'type', 'category', 'image', 'favorite', 'featured', 'name', 'hidden');
 
     public function __construct($modx, array $p)
     {
@@ -34,7 +34,8 @@ class MyRepo
             'tv'       => array(),
         );
         foreach (self::$fields as $f) {
-            $this->cfg['tv'][$f] = $get('tv_' . $f);
+            // "hidden": nome predefinito, così basta creare la TV anche nei siti aggiornati da una versione precedente
+            $this->cfg['tv'][$f] = $get('tv_' . $f, $f === 'hidden' ? 'hidden' : '');
         }
         $this->http = new MyRepoHttp($this->cfg['token'], $this->cfg['ssl']);
     }
@@ -89,7 +90,7 @@ class MyRepo
     {
         $out = array();
         foreach ($this->cfg['tv'] as $field => $name) {
-            if ($name !== '' && !isset($this->tvs()[$field])) {
+            if ($name !== '' && !isset($this->tvs()[$field]) && !($field === 'hidden' && $name === 'hidden')) { // facoltativa
                 $out[] = $name;
             }
         }
@@ -265,7 +266,7 @@ class MyRepo
 
     private function saveTvs(array $doc, array $data)
     {
-        if (empty($data['versions']) || !empty($data['private']) || $this->hidden($data) !== '') {
+        if (empty($data['versions']) || !empty($data['private'])) {
             return array(); // niente release né tag: valgono i valori scritti a mano
         }
         $last = $data['versions'][0];
@@ -352,7 +353,8 @@ class MyRepo
     }
 
     /**
-     * Voce del catalogo di un extra. Precedenza: TV compilata, poi evo-extra.json, poi dati della pagina.
+     * Voce del catalogo di un extra. Precedenza: TV compilata, poi evo-extra.json, poi dati della pagina
+     * (sommario e descrizione compresi).
      * @return array package (null = escluso), problems (chiavi + parametri), data (ultima lettura, 0 = mai)
      */
     private function package(array $doc)
@@ -388,7 +390,10 @@ class MyRepo
             return array('package' => null, 'problems' => $problems, 'data' => $data, 'manual' => false);
         }
 
-        $reason = $this->hidden($data);
+        if (!empty($data['manifest_error'])) {
+            $problems[] = array('p_manifest');
+        }
+        $reason = self::yes($tv['hidden']) ? 'f_tv' : $this->hidden($data);
         if ($reason !== '') {
             return array('package' => null, 'problems' => $problems, 'data' => $data, 'manual' => false, 'filter' => $reason);
         }
@@ -420,9 +425,6 @@ class MyRepo
         }
         $page = $this->modx->makeUrl((int)$doc['id'], '', '', 'full');
         $owner = $doc['repo'] !== '' ? strtok($doc['repo'], '/') : '';
-        $yes = function ($v) {
-            return !in_array(strtolower(trim((string)$v)), array('', '0', 'false', 'no', 'off', 'n'), true);
-        };
         $p = array(
             'id'           => $doc['alias'] !== '' ? $doc['alias'] : 'extra-' . $doc['id'],
             'title'        => $title,
@@ -430,17 +432,17 @@ class MyRepo
             'element_type' => $man('element_type'),
             'name_in_evo'  => $first(array($tv['name'], $man('name_in_evo'), $man('name_in_modx'), $title)),
             'category'     => str_replace('||', ', ', $first(array($tv['category'], $man('category')))),
-            'description'  => $first(array($text($doc['introtext']), $text($doc['description']), $man('description'))),
+            'description'  => $first(array($man('description'), $text($doc['introtext']), $text($doc['description']))),
             'author'       => $first(array($man('author'), $this->cfg['author'], $owner)),
             'image'        => $image,
             'homepage'     => $doc['repo'] !== '' && $this->cfg['homepage'] !== 'page' ? MyRepoGithub::$web . '/' . $doc['repo'] : $page,
             'readme'       => $doc['repo'] !== '' ? MyRepoGithub::$raw . '/' . $doc['repo'] . '/HEAD/README.md' : '',
         );
         $p = array_filter($p, 'strlen');
-        if ($yes($tv['favorite'])) {
+        if (self::yes($tv['favorite'])) {
             $p['favorite'] = true;
         }
-        if ($yes($tv['featured'])) {
+        if (self::yes($tv['featured'])) {
             $p['featured'] = true;
         }
         if (!empty($data['downloads'])) {
@@ -456,8 +458,13 @@ class MyRepo
         if ($this->cfg['archived'] && !empty($data['archived'])) {
             return 'f_archived';
         }
-        $h = isset($data['manifest']['hidden']) ? $data['manifest']['hidden'] : false;
-        return $h && (!is_string($h) || !in_array(strtolower(trim($h)), array('0', 'false', 'no', 'off', 'n'), true)) ? 'f_manifest' : '';
+        return isset($data['manifest']['hidden']) && self::yes($data['manifest']['hidden']) ? 'f_manifest' : '';
+    }
+
+    /** Valore sì/no di una TV o del manifest */
+    private static function yes($v)
+    {
+        return is_scalar($v) && !in_array(strtolower(trim((string)$v)), array('', '0', 'false', 'no', 'off', 'n'), true);
     }
 
     /** Righe per il pannello, comprese quelle escluse dai filtri */

@@ -72,6 +72,7 @@ class MyRepoGithub
         }
         $m = $body === null ? null : json_decode($body, true);
         $out['manifest'] = is_array($m) ? $m : array();
+        $out['manifest_error'] = $body !== null && !is_array($m); // JSON non valido: anche MyExtras lo ignora
         $wanted = isset($out['manifest']['asset']) && is_string($out['manifest']['asset']) ? $out['manifest']['asset'] : '';
 
         $stable = array();
