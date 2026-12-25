@@ -121,7 +121,7 @@
         if (busy) { return; }
         $('mrMessages').textContent = '';
         lock(true);
-        var changes = [], errors = [], i = 0, progress = message('info', '');
+        var changes = [], errors = [], clear = false, i = 0, progress = message('info', '');
         function next() {
             if (i >= list.length) { return Promise.resolve(); }
             var r = list[i++];
@@ -130,12 +130,13 @@
                 Object.keys(d.changes || {}).forEach(function (tv) {
                     changes.push(r.title + ' · ' + tv + ': ' + (d.changes[tv][0] || '—') + ' → ' + d.changes[tv][1]);
                 });
+                clear = clear || d.clear;
                 if (d.error) { errors.push(r.title + ': ' + d.error); }
                 return d.stop ? null : next();
             });
         }
         next().then(function () {
-            return post('build', changes.length ? {clear: 1} : {});
+            return post('build', clear ? {clear: 1} : {});
         }).then(function (d) {
             progress.remove();
             if (d.error) { message('error', d.error); } else { message('ok', d.done); }

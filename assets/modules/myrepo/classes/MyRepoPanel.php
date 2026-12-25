@@ -38,7 +38,7 @@ class MyRepoPanel
         }
         if ($action === 'sync') {
             $r = $this->repo->sync(isset($_POST['item']) ? (int)$_POST['item'] : 0);
-            $this->json(array('error' => $r['error'] ? MyRepo::text($this->lang, $r['error']) : '', 'changes' => (object)$r['changes'],
+            $this->json(array('error' => $r['error'] ? MyRepo::text($this->lang, $r['error']) : '', 'changes' => (object)$r['changes'], 'clear' => !empty($r['clear']),
                 'stop' => $r['error'] && in_array($r['error'][0], array('err_limit', 'err_limit_token', 'err_token_invalid', 'err_write'), true)));
         }
         if ($action === 'build') {
@@ -68,7 +68,7 @@ class MyRepoPanel
             $notices[] = sprintf($this->lang['n_missing_tvs'], implode(', ', $missing));
         }
         $read = count(array_filter($rows, function ($r) { return $r['repo'] !== '' && !$r['skip']; }));
-        if (!$this->repo->hasToken() && $read > 25) {
+        if (!$this->repo->hasToken() && $read > 20) {
             $notices[] = $this->lang['n_token'];
         }
         $t = $this->repo->catalogTime();

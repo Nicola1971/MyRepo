@@ -228,7 +228,8 @@ class MyRepo
     /**
      * Legge da GitHub le versioni di un extra e aggiorna le TV della versione, della data e del download.
      * In caso di errore restano i dati letti prima.
-     * @return array error (chiave + parametri, vuoto se riuscito), changes (nome TV => [prima, dopo])
+     * @return array error (chiave + parametri, vuoto se riuscito), changes (nome TV => [prima, dopo]),
+     *   clear (svuotare la cache del sito: sono cambiati i dati mostrati nelle pagine)
      */
     public function sync($id)
     {
@@ -241,18 +242,25 @@ class MyRepo
             return array('error' => array(), 'changes' => array());
         }
         $github = new MyRepoGithub($this->http, $this->cfg['max']);
-        $new = $github->fetch($doc['repo'], $this->cfg['archived']);
+        $new = $github->fetch($doc['repo']);
+        $old = $this->data($doc['repo']);
         $error = array();
         if ($new === null) {
             $error = $this->http->error;
-            $new = $this->data($doc['repo']);
-            $new = $new === null ? array('versions' => array(), 'manifest' => array()) : $new;
+            $new = $old === null ? array('versions' => array(), 'manifest' => array()) : $old;
             $new['error'] = $error;
         }
         if (!$this->write($this->dataFile($doc['repo']), json_encode($new, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE))) {
             return array('error' => array('err_write', 'assets/cache/myrepo/'), 'changes' => array());
         }
-        return array('error' => $error, 'changes' => $error ? array() : $this->saveTvs($doc, $new));
+        if ($error) {
+            return array('error' => $error, 'changes' => array(), 'clear' => false);
+        }
+        $changes = $this->saveTvs($doc, $new);
+        $shown = function ($d) {
+            return json_encode(array(isset($d['info']) ? $d['info'] : null, isset($d['versions']) ? $d['versions'] : null));
+        };
+        return array('error' => array(), 'changes' => $changes, 'clear' => $changes || $shown($old) !== $shown($new));
     }
 
     private function saveTvs(array $doc, array $data)
@@ -387,6 +395,7 @@ class MyRepo
 
         $versions = array();
         foreach ($data && !empty($data['versions']) ? $data['versions'] : array() as $v) {
+            unset($v['notes']); // servono solo alle pagine
             $versions[] = array_filter($v, 'strlen');
         }
         $manual = !$versions;
@@ -514,6 +523,31 @@ class MyRepo
         return array('error' => array(), 'count' => count($packages));
     }
 
+    // ------------------------------------------------------------------ snippet
+
+    /**
+     * Dati di GitHub per la pagina di un extra (snippet MyRepo), solo dalla cache: nessuna richiesta di rete.
+     * Vale anche per le pagine escluse dal catalogo. null = pagina senza repository, o repository privato.
+     */
+    public function pageData($id)
+    {
+        $tvs = $this->tvs();
+        if (!isset($tvs['github'])) {
+            return null;
+        }
+        $repo = MyRepoGithub::repo($this->modx->db->getValue($this->modx->db->select('value',
+            $this->modx->getFullTableName('site_tmplvar_contentvalues'),
+            'tmplvarid=' . (int)$tvs['github']['id'] . ' AND contentid=' . (int)$id)));
+        if ($repo === '') {
+            return null;
+        }
+        $data = $this->data($repo);
+        if (!empty($data['private'])) {
+            return null;
+        }
+        return array_merge(array('versions' => array(), 'info' => array()), (array)$data, array('repo' => $repo));
+    }
+
     // ------------------------------------------------------------------ plugin
 
     /** Eventi delle risorse. Non fa nulla finché il catalogo non è stato generato una prima volta dal modulo. */
@@ -528,7 +562,7 @@ class MyRepo
             if ($r['error']) {
                 $log[] = $r['error'];
             }
-            if ($r['changes']) {
+            if (!empty($r['clear'])) {
                 $this->modx->clearCache('full');
             }
         }

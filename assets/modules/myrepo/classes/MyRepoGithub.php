@@ -32,28 +32,34 @@ class MyRepoGithub
     }
 
     /**
-     * @param bool $info legge anche i dati del repository senza token (per sapere se è archiviato)
      * @return array|null null = errore (vedi MyRepoHttp::$error), da non salvare al posto dei dati precedenti
-     *   array: repo, private, manifest, versions[version, date (AAAA-MM-GG HH:MM:SS o ''), file, sha256], downloads, checked
+     *   array: repo, private, manifest, versions[version, date (AAAA-MM-GG HH:MM:SS o ''), file, sha256, notes],
+     *   info[stars, forks, issues, license, pushed], archived, downloads, checked
      */
-    public function fetch($repo, $info = false)
+    public function fetch($repo)
     {
-        $out = array('repo' => $repo, 'private' => false, 'archived' => false, 'manifest' => array(), 'versions' => array(),
+        $out = array('repo' => $repo, 'private' => false, 'archived' => false, 'info' => array(), 'manifest' => array(), 'versions' => array(),
             'downloads' => 0, 'checked' => time());
 
-        // con il token si leggono anche i propri repository privati, che non devono finire in un catalogo pubblico;
-        // senza token GitHub risponde 404, quindi la richiesta non serve
-        if ($info || $this->http->hasToken()) {
-            $r = $this->http->getJson(self::$api . '/repos/' . $repo);
-            if ($r === null) {
-                return null;
-            }
-            if (!empty($r['private'])) {
-                $out['private'] = true;
-                return $out;
-            }
-            $out['archived'] = !empty($r['archived']);
+        // dati del repository: riquadro GitHub delle pagine, archiviato; con il token si leggono anche i propri repository
+        // privati, che non devono finire in un catalogo pubblico
+        $r = $this->http->getJson(self::$api . '/repos/' . $repo);
+        if ($r === null) {
+            return null;
         }
+        if (!empty($r['private'])) {
+            $out['private'] = true;
+            return $out;
+        }
+        $out['archived'] = !empty($r['archived']);
+        $spdx = isset($r['license']['spdx_id']) ? (string)$r['license']['spdx_id'] : '';
+        $out['info'] = array(
+            'stars'   => isset($r['stargazers_count']) ? (int)$r['stargazers_count'] : 0,
+            'forks'   => isset($r['forks_count']) ? (int)$r['forks_count'] : 0,
+            'issues'  => isset($r['open_issues_count']) ? (int)$r['open_issues_count'] : 0, // GitHub conta anche le pull request
+            'license' => $spdx === 'NOASSERTION' ? '' : $spdx,
+            'pushed'  => self::date(isset($r['pushed_at']) ? $r['pushed_at'] : ''),
+        );
 
         $releases = $this->http->getJson(self::$api . '/repos/' . $repo . '/releases?per_page=' . min(100, $this->max * 2));
         if ($releases === null) {
@@ -79,6 +85,7 @@ class MyRepoGithub
                 'date'    => self::date(isset($rel['published_at']) ? $rel['published_at'] : ''),
                 'file'    => '',
                 'sha256'  => '',
+                'notes'   => isset($rel['body']) ? trim((string)$rel['body']) : '',
             );
             foreach (isset($rel['assets']) ? (array)$rel['assets'] : array() as $a) {
                 $out['downloads'] += isset($a['download_count']) ? (int)$a['download_count'] : 0;
