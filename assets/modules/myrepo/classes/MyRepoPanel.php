@@ -58,6 +58,7 @@ class MyRepoPanel
     {
         $rows = $this->repo->rows();
         foreach ($rows as $i => $r) {
+            $rows[$i]['filter'] = $r['filter'] !== '' ? $this->lang[$r['filter']] : '';
             foreach ($r['problems'] as $k => $p) {
                 $rows[$i]['problems'][$k] = MyRepo::text($this->lang, $p);
             }
@@ -66,7 +67,8 @@ class MyRepoPanel
         if ($missing = $this->repo->missingTvs()) {
             $notices[] = sprintf($this->lang['n_missing_tvs'], implode(', ', $missing));
         }
-        if (!$this->repo->hasToken() && count($rows) > 25) {
+        $read = count(array_filter($rows, function ($r) { return $r['repo'] !== '' && !$r['skip']; }));
+        if (!$this->repo->hasToken() && $read > 25) {
             $notices[] = $this->lang['n_token'];
         }
         $t = $this->repo->catalogTime();

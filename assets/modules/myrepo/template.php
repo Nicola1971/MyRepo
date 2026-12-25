@@ -15,6 +15,7 @@
         <button type="button" class="btn btn-secondary" id="mrBuild" title="<?= $h($L['build_hint']) ?>"><i class="fa fa-file-code-o"></i> <?= $h($L['build']) ?></button>
         <input type="search" class="form-control" id="mrSearch" placeholder="<?= $h($L['search']) ?>" aria-label="<?= $h($L['search']) ?>">
         <label><input type="checkbox" id="mrOnly"> <?= $h($L['only_problems']) ?></label>
+        <label id="mrFilteredBox" hidden><input type="checkbox" id="mrFiltered"> <span></span></label>
     </div>
     <p class="mr-catalog" id="mrCatalog"></p>
     <div id="mrMessages" aria-live="polite"></div>

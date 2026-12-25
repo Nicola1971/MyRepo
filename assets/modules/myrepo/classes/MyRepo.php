@@ -22,6 +22,10 @@ class MyRepo
         $this->cfg = array(
             'catalog'  => $get('catalog_file', 'extraspackages.json'),
             'parents'  => array_filter(array_map('intval', explode(',', $get('parents')))),
+            // filtri
+            'menu'     => strtolower($get('only_menu', 'yes')) !== 'no',
+            'exclude'  => array_filter(array_map('intval', explode(',', $get('exclude')))),
+            'archived' => strtolower($get('hide_archived', 'no')) === 'yes',
             'token'    => $get('github_token'),
             'author'   => $get('author'),
             'max'      => max(1, (int)$get('max_versions', '10')),
@@ -96,10 +100,11 @@ class MyRepo
 
     /**
      * Extras: risorse pubblicate e non protette, con la TV del repository o quella del download compilata,
-     * dentro le cartelle configurate (se indicate).
-     * @return array id => riga di site_content + 'tv' (campo => valore)
+     * dentro le cartelle configurate (se indicate). Quelli esclusi dai filtri sulle pagine (menu, id) ci sono solo con
+     * $filtered: non vengono letti da GitHub e le loro TV non cambiano.
+     * @return array id => riga di site_content + 'tv' (campo => valore), 'filter' (motivo dell'esclusione o '')
      */
-    public function extras($onlyId = 0)
+    public function extras($onlyId = 0, $filtered = false)
     {
         $db = $this->modx->db;
         $tvs = $this->tvs();
@@ -113,7 +118,7 @@ class MyRepo
             return array();
         }
         $values = $this->modx->getFullTableName('site_tmplvar_contentvalues');
-        $rs = $db->query('SELECT DISTINCT c.id, c.pagetitle, c.description, c.introtext, c.alias, c.parent, c.template FROM '
+        $rs = $db->query('SELECT DISTINCT c.id, c.pagetitle, c.description, c.introtext, c.alias, c.parent, c.template, c.hidemenu FROM '
             . $this->modx->getFullTableName('site_content') . ' c INNER JOIN ' . $values . ' v ON v.contentid = c.id'
             . ' WHERE v.tmplvarid IN (' . implode(',', $key) . ") AND v.value <> ''"
             . ' AND c.published = 1 AND c.deleted = 0 AND c.privateweb = 0'
@@ -123,11 +128,18 @@ class MyRepo
             $docs[(int)$r['id']] = $r;
         }
         if ($docs && $this->cfg['parents']) {
-            $tree = $this->tree();
+            $tree = $this->tree($this->cfg['parents']);
             foreach ($docs as $id => $d) {
                 if (!isset($tree[$id])) {
                     unset($docs[$id]);
                 }
+            }
+        }
+        $out = $docs && $this->cfg['exclude'] ? $this->tree($this->cfg['exclude']) + array_fill_keys($this->cfg['exclude'], true) : array();
+        foreach ($docs as $id => $d) {
+            $docs[$id]['filter'] = isset($out[$id]) ? 'f_id' : ($this->cfg['menu'] && !empty($d['hidemenu']) ? 'f_menu' : '');
+            if ($docs[$id]['filter'] !== '' && !$filtered) {
+                unset($docs[$id]);
             }
         }
         if (!$docs) {
@@ -161,11 +173,10 @@ class MyRepo
         return $docs;
     }
 
-    /** Discendenti delle cartelle configurate (id => true) */
-    private function tree()
+    /** Discendenti di una o più risorse (id => true) */
+    private function tree(array $level)
     {
         $out = array();
-        $level = $this->cfg['parents'];
         while ($level) {
             $rs = $this->modx->db->select('id', $this->modx->getFullTableName('site_content'),
                 'parent IN (' . implode(',', array_map('intval', $level)) . ')');
@@ -230,7 +241,7 @@ class MyRepo
             return array('error' => array(), 'changes' => array());
         }
         $github = new MyRepoGithub($this->http, $this->cfg['max']);
-        $new = $github->fetch($doc['repo']);
+        $new = $github->fetch($doc['repo'], $this->cfg['archived']);
         $error = array();
         if ($new === null) {
             $error = $this->http->error;
@@ -246,7 +257,7 @@ class MyRepo
 
     private function saveTvs(array $doc, array $data)
     {
-        if (empty($data['versions']) || !empty($data['private'])) {
+        if (empty($data['versions']) || !empty($data['private']) || $this->hidden($data) !== '') {
             return array(); // niente release né tag: valgono i valori scritti a mano
         }
         $last = $data['versions'][0];
@@ -369,6 +380,11 @@ class MyRepo
             return array('package' => null, 'problems' => $problems, 'data' => $data, 'manual' => false);
         }
 
+        $reason = $this->hidden($data);
+        if ($reason !== '') {
+            return array('package' => null, 'problems' => $problems, 'data' => $data, 'manual' => false, 'filter' => $reason);
+        }
+
         $versions = array();
         foreach ($data && !empty($data['versions']) ? $data['versions'] : array() as $v) {
             $versions[] = array_filter($v, 'strlen');
@@ -425,12 +441,23 @@ class MyRepo
         return array('package' => $versions ? $p : null, 'problems' => $problems, 'data' => $data, 'manual' => $manual);
     }
 
-    /** Righe per il pannello */
+    /** Esclusione che dipende dai dati di GitHub: repository archiviato, "hidden" in evo-extra.json (come in MyExtras) */
+    private function hidden($data)
+    {
+        if ($this->cfg['archived'] && !empty($data['archived'])) {
+            return 'f_archived';
+        }
+        $h = isset($data['manifest']['hidden']) ? $data['manifest']['hidden'] : false;
+        return $h && (!is_string($h) || !in_array(strtolower(trim($h)), array('0', 'false', 'no', 'off', 'n'), true)) ? 'f_manifest' : '';
+    }
+
+    /** Righe per il pannello, comprese quelle escluse dai filtri */
     public function rows()
     {
         $rows = array();
-        foreach ($this->extras() as $id => $doc) {
-            $r = $this->package($doc);
+        foreach ($this->extras(0, true) as $id => $doc) {
+            $r = $doc['filter'] !== '' ? array('package' => null, 'problems' => array(), 'manual' => false, 'filter' => $doc['filter'])
+                : $this->package($doc);
             $p = $r['package'];
             $last = $p ? $p['versions'][0] : array();
             $rows[] = array(
@@ -445,6 +472,9 @@ class MyRepo
                 'manual'   => $r['manual'],
                 'included' => $p !== null,
                 'problems' => $r['problems'],
+                'filter'   => isset($r['filter']) ? $r['filter'] : '',
+                // escluso per la pagina: GitHub non viene letto
+                'skip'     => $doc['filter'] !== '',
             );
         }
         return $rows;

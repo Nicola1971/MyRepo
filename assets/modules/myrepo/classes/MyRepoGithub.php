@@ -32,17 +32,18 @@ class MyRepoGithub
     }
 
     /**
+     * @param bool $info legge anche i dati del repository senza token (per sapere se è archiviato)
      * @return array|null null = errore (vedi MyRepoHttp::$error), da non salvare al posto dei dati precedenti
      *   array: repo, private, manifest, versions[version, date (AAAA-MM-GG HH:MM:SS o ''), file, sha256], downloads, checked
      */
-    public function fetch($repo)
+    public function fetch($repo, $info = false)
     {
-        $out = array('repo' => $repo, 'private' => false, 'manifest' => array(), 'versions' => array(),
+        $out = array('repo' => $repo, 'private' => false, 'archived' => false, 'manifest' => array(), 'versions' => array(),
             'downloads' => 0, 'checked' => time());
 
         // con il token si leggono anche i propri repository privati, che non devono finire in un catalogo pubblico;
         // senza token GitHub risponde 404, quindi la richiesta non serve
-        if ($this->http->hasToken()) {
+        if ($info || $this->http->hasToken()) {
             $r = $this->http->getJson(self::$api . '/repos/' . $repo);
             if ($r === null) {
                 return null;
@@ -51,6 +52,7 @@ class MyRepoGithub
                 $out['private'] = true;
                 return $out;
             }
+            $out['archived'] = !empty($r['archived']);
         }
 
         $releases = $this->http->getJson(self::$api . '/repos/' . $repo . '/releases?per_page=' . min(100, $this->max * 2));
