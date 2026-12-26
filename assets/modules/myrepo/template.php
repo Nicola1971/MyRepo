@@ -31,7 +31,8 @@
     <div class="mr-scroll">
         <table class="table data mr-table">
             <thead><tr>
-                <?php foreach (array('title' => 'extra', 'type' => 'type', 'repo' => 'source', 'version' => 'version', 'date' => 'date', 'problems' => 'problems') as $col => $label) { ?>
+                <?php foreach (array_merge(array('title' => 'extra', 'type' => 'type', 'repo' => 'source', 'version' => 'version', 'date' => 'date'),
+                    $this->repo->showDownloads() ? array('downloads' => 'l_downloads') : array(), array('problems' => 'problems')) as $col => $label) { ?>
                 <th data-col="<?= $col ?>"><button type="button" class="mr-sort"><?= $h($L[$label]) ?> <i class="fa fa-sort" aria-hidden="true"></i></button></th>
                 <?php } ?>
                 <th></th>

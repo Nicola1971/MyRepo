@@ -159,6 +159,11 @@
             if (r.versions > 1) { td.appendChild(el('div', 'mr-sub', L.n_versions.replace('%d', r.versions))); }
             tr.appendChild(td);
             tr.appendChild(el('td', 'mr-nowrap', r.date));
+            if (document.querySelector('th[data-col="downloads"]')) {
+                td = el('td', 'mr-nowrap', String(r.downloads));
+                if (r.downloads_sum) { td.appendChild(el('div', 'mr-sub', r.downloads_sum)); }
+                tr.appendChild(td);
+            }
             td = el('td');
             r.problems.forEach(function (p) { td.appendChild(el('div', 'mr-problem', p)); });
             if (r.filter) { td.appendChild(el('div', 'mr-sub', r.filter)); }
@@ -180,7 +185,7 @@
         });
         if (!body.children.length) {
             var e = el('tr'), c = el('td', 'mr-empty', rows.length ? L.no_match : L.no_extras);
-            c.colSpan = 7;
+            c.colSpan = document.querySelectorAll('.mr-table th').length;
             e.appendChild(c);
             body.appendChild(e);
         }
@@ -270,7 +275,7 @@
     document.querySelectorAll('.mr-sort').forEach(function (b) {
         b.onclick = function () {
             var col = b.parentNode.getAttribute('data-col');
-            sort = {col: col, desc: sort.col === col ? !sort.desc : col === 'date' || col === 'problems'};
+            sort = {col: col, desc: sort.col === col ? !sort.desc : ['date', 'downloads', 'problems'].indexOf(col) >= 0};
             try { localStorage.setItem('myrepo_sort', JSON.stringify(sort)); } catch (e) {}
             if (tab) { render(); }
         };

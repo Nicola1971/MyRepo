@@ -11,7 +11,7 @@ class MyRepo
     private $tvs = null;
 
     /** Campi del catalogo → parametro del modulo con il nome della TV */
-    private static $fields = array('github', 'version', 'date', 'file', 'type', 'category', 'image', 'favorite', 'featured', 'name', 'hidden');
+    private static $fields = array('github', 'version', 'date', 'file', 'type', 'category', 'image', 'favorite', 'featured', 'name', 'hidden', 'downloads');
 
     public function __construct($modx, array $p)
     {
@@ -31,15 +31,19 @@ class MyRepo
             'max'      => max(1, (int)$get('max_versions', '10')),
             'homepage' => $get('homepage', 'repository'),
             'images'   => strtolower($get('images', 'all')), // all, page, none
+            // no, panel (colonna nel pannello), all (anche pagine e catalogo): il totale è parziale finché le release non hanno uno ZIP allegato
+            'downloads' => in_array(strtolower($get('downloads', 'no')), array('panel', 'all'), true) ? strtolower($get('downloads')) : 'no',
             'ssl'      => strtolower($get('ssl_verify', 'yes')) !== 'no',
             'tv'       => array(),
         );
         foreach (self::$fields as $f) {
-            // "ExtrasHidden": nome predefinito, così basta creare la TV anche nei siti aggiornati da una versione precedente
-            $this->cfg['tv'][$f] = $get('tv_' . $f, $f === 'hidden' ? 'ExtrasHidden' : '');
+            $this->cfg['tv'][$f] = $get('tv_' . $f, isset(self::$optional[$f]) ? self::$optional[$f] : '');
         }
         $this->http = new MyRepoHttp($this->cfg['token'], $this->cfg['ssl']);
     }
+
+    /** TV facoltative, riconosciute dal nome anche se il parametro manca (siti aggiornati) e senza avviso se la TV non c'è */
+    private static $optional = array('hidden' => 'ExtrasHidden', 'downloads' => 'ExtrasDownloads');
 
     /** Istanza con la configurazione del modulo installato (per il plugin); null se il modulo non c'è o è disattivato */
     public static function fromModule($modx)
@@ -51,6 +55,18 @@ class MyRepo
         }
         $p = $modx->parseProperties($row['properties'], 'MyRepo', 'module');
         return new self($modx, is_array($p) ? $p : array());
+    }
+
+    /** Download di partenza scritti nella TV ("1.250" → 1250), da sommare a quelli di GitHub */
+    private static function baseDownloads($value)
+    {
+        return (int)preg_replace('/\D+/', '', (string)$value);
+    }
+
+    /** Colonna dei download nel pannello */
+    public function showDownloads()
+    {
+        return $this->cfg['downloads'] !== 'no';
     }
 
     public function hasToken()
@@ -91,7 +107,7 @@ class MyRepo
     {
         $out = array();
         foreach ($this->cfg['tv'] as $field => $name) {
-            if ($name !== '' && !isset($this->tvs()[$field]) && !($field === 'hidden' && $name === 'ExtrasHidden')) { // facoltativa
+            if ($name !== '' && !isset($this->tvs()[$field]) && !(isset(self::$optional[$field]) && self::$optional[$field] === $name)) {
                 $out[] = $name;
             }
         }
@@ -261,7 +277,7 @@ class MyRepo
         $changes = $this->saveTvs($doc, $new);
         $shown = function ($d) {
             return json_encode(array(isset($d['info']) ? $d['info'] : null, isset($d['versions']) ? $d['versions'] : null,
-                isset($d['downloads']) ? (int)$d['downloads'] : 0));
+                $this->cfg['downloads'] === 'all' && isset($d['downloads']) ? (int)$d['downloads'] : 0));
         };
         $clear = $changes || $shown($old) !== $shown($new);
         if ($clear) {
@@ -460,8 +476,9 @@ class MyRepo
         if (self::yes($tv['featured'])) {
             $p['featured'] = true;
         }
-        if (!empty($data['downloads'])) {
-            $p['downloads'] = (int)$data['downloads'];
+        $downloads = self::baseDownloads($tv['downloads']) + (isset($data['downloads']) ? (int)$data['downloads'] : 0);
+        if ($this->cfg['downloads'] === 'all' && $downloads) {
+            $p['downloads'] = $downloads;
         }
         $p['versions'] = $versions;
         return array('package' => $versions ? $p : null, 'problems' => $problems, 'data' => $data, 'manual' => $manual);
@@ -492,8 +509,12 @@ class MyRepo
             $p = $r['package'];
             $last = $p ? $p['versions'][0] : array();
             $type = $p && isset($p['type']) ? $p['type'] : '';
+            $data = $this->data($doc['repo']);
+            // vuoto se nessuna release ha uno ZIP allegato: GitHub non conta gli archivi dei tag
+            $downloads = isset($data['downloads']) ? (int)$data['downloads'] : 0;
+            $attached = !empty($data['versions'][0]['file']) && strpos($data['versions'][0]['file'], '/releases/download/') !== false;
+            $base = self::baseDownloads(isset($doc['tv']['downloads']) ? $doc['tv']['downloads'] : '');
             if (!$p) { // esclusi: il tipo serve comunque al filtro del pannello
-                $data = $this->data($doc['repo']);
                 $type = !empty($doc['tv']['type']) ? $doc['tv']['type']
                     : (isset($data['manifest']['type']) && is_string($data['manifest']['type']) ? $data['manifest']['type'] : '');
             }
@@ -512,6 +533,9 @@ class MyRepo
                 // per l'ordinamento della colonna
                 'sort_date' => !isset($last['date']) ? '' : ($r['manual'] ? (($t = (int)$this->modx->toTimeStamp($last['date'])) ? date('Y-m-d H:i:s', $t) : '') : $last['date']),
                 'versions' => $p ? count($p['versions']) : 0,
+                'downloads' => $downloads || $attached || $base ? $base + $downloads : '',
+                // partenza + GitHub ("–" se nessuno ZIP allegato)
+                'downloads_sum' => $base ? $base . ' + ' . ($downloads || $attached ? $downloads : '–') : '',
                 'manual'   => $r['manual'],
                 'included' => $p !== null,
                 'problems' => $r['problems'],
@@ -610,7 +634,15 @@ class MyRepo
         if (!empty($data['private'])) {
             return null;
         }
-        return array_merge(array('versions' => array(), 'info' => array()), (array)$data, array('repo' => $repo));
+        $data = array_merge(array('versions' => array(), 'info' => array(), 'downloads' => 0), (array)$data, array('repo' => $repo));
+        if ($this->cfg['downloads'] !== 'all') {
+            $data['downloads'] = 0;
+        } elseif (isset($tvs['downloads'])) {
+            $data['downloads'] += self::baseDownloads($this->modx->db->getValue($this->modx->db->select('value',
+                $this->modx->getFullTableName('site_tmplvar_contentvalues'),
+                'tmplvarid=' . (int)$tvs['downloads']['id'] . ' AND contentid=' . (int)$id)));
+        }
+        return $data;
     }
 
     // ------------------------------------------------------------------ plugin
