@@ -116,6 +116,17 @@
         return i;
     }
 
+    function action(href, target, icon, label, r) {
+        var a = link(href, '');
+        a.className = 'mr-plain';
+        a.target = target;
+        if (target === '_blank') { a.rel = 'noopener'; }
+        a.title = label;
+        a.setAttribute('aria-label', label + ': ' + r.title);
+        a.appendChild(el('i', 'fa ' + icon));
+        return a;
+    }
+
     function render() {
         document.querySelectorAll('.mr-tab').forEach(function (b) {
             var t = b.getAttribute('data-tab');
@@ -136,6 +147,7 @@
             cell.appendChild(thumb(r));
             name.appendChild(link('index.php?a=27&id=' + r.id, r.title));
             name.lastChild.className = 'mr-name';
+            name.lastChild.target = 'main'; // con le schede del manager la risorsa si apre in una scheda propria
             if (r.favorite) { name.appendChild(mark('fa-star', 'mr-fav', L.favorite)); }
             if (r.featured) { name.appendChild(mark('fa-certificate', 'mr-feat', L.featured)); }
             if (r.category) { name.appendChild(el('div', 'mr-sub', r.category)); }
@@ -169,7 +181,9 @@
             if (r.filter) { td.appendChild(el('div', 'mr-sub', r.filter)); }
             else if (!r.included) { td.appendChild(el('div', 'mr-sub', L.excluded)); }
             tr.appendChild(td);
-            td = el('td');
+            td = el('td', 'mr-actions');
+            td.appendChild(action('index.php?a=27&id=' + r.id, 'main', 'fa-pencil-square-o', L.edit, r));
+            td.appendChild(action(r.url, '_blank', 'fa-eye', L.preview, r));
             if (r.repo && !r.skip) {
                 var b = el('button', 'mr-plain mr-one');
                 b.type = 'button';

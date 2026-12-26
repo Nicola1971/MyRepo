@@ -2,6 +2,8 @@
 return array(
     'update' => 'Von GitHub aktualisieren',
     'update_one' => 'Diese Erweiterung aktualisieren',
+    'edit' => 'Seite bearbeiten',
+    'preview' => 'Auf der Website ansehen',
     'build' => 'Katalog neu erzeugen',
     'build_hint' => 'Schreibt die JSON-Datei mit den Daten der Seiten neu, ohne GitHub abzufragen',
     'search' => 'Suchen',

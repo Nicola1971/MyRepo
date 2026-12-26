@@ -2,6 +2,8 @@
 return array(
     'update' => 'Update from GitHub',
     'update_one' => 'Update this extra',
+    'edit' => 'Edit the page',
+    'preview' => 'View on the site',
     'build' => 'Regenerate catalog',
     'build_hint' => 'Writes the JSON file again from the pages, without reading GitHub',
     'search' => 'Search',

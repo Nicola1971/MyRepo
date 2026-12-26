@@ -430,7 +430,12 @@ class MyRepo
 
         $versions = array();
         foreach ($data && !empty($data['versions']) ? $data['versions'] : array() as $v) {
-            unset($v['notes']); // servono solo alle pagine
+            // release note (Markdown) solo per l'ultima versione: è quella che mostra MyExtras, e il catalogo resta leggero
+            if ($versions || !isset($v['notes'])) {
+                unset($v['notes']);
+            } elseif (strlen($v['notes']) > 30000) {
+                $v['notes'] = function_exists('mb_strcut') ? mb_strcut($v['notes'], 0, 30000, 'UTF-8') : substr($v['notes'], 0, 30000);
+            }
             $versions[] = array_filter($v, 'strlen');
         }
         $manual = !$versions;
@@ -521,6 +526,7 @@ class MyRepo
             $rows[] = array(
                 'id'       => $id,
                 'title'    => html_entity_decode((string)$doc['pagetitle'], ENT_QUOTES, 'UTF-8'),
+                'url'      => $this->modx->makeUrl((int)$id, '', '', 'full'),
                 'repo'     => $doc['repo'],
                 'type'     => $type,
                 'category' => $p && isset($p['category']) ? $p['category'] : '',

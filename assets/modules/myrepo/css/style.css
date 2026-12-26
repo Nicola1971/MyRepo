@@ -26,6 +26,12 @@
 .mr-plain {min-width: 28px; height: 28px; padding: 0 6px !important; line-height: 28px !important; border-radius: 4px !important; color: var(--mr-accent) !important;}
 .mr-plain:hover {background: var(--mr-soft) !important;}
 .mr-plain:disabled {opacity: .4; cursor: default;}
+a.mr-plain {display: inline-block; text-align: center; text-decoration: none;}
+.mr-actions {white-space: nowrap; text-align: right;}
+/* sempre visibile quando la tabella scorre (albero aperto, schermi piccoli) */
+.myrepo .mr-table td.mr-actions, .myrepo .mr-table th:last-child {position: sticky; right: 0; padding-left: 10px; padding-right: 10px; background: var(--mr-panel);}
+.myrepo .mr-table tbody tr:hover td.mr-actions {background: linear-gradient(var(--mr-soft), var(--mr-soft)), var(--mr-panel);}
+.mr-out td.mr-actions {opacity: 1;}
 .mr-plain .fa {margin: 0;}
 
 .mr-tabs {display: flex; flex-wrap: wrap; gap: 4px;}

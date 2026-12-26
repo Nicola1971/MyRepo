@@ -2,6 +2,8 @@
 return array(
     'update' => 'Aggiorna da GitHub',
     'update_one' => 'Aggiorna questo extra',
+    'edit' => 'Modifica la pagina',
+    'preview' => 'Anteprima sul sito',
     'build' => 'Rigenera catalogo',
     'build_hint' => 'Riscrive il file JSON con i dati delle pagine, senza leggere GitHub',
     'search' => 'Cerca',

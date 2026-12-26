@@ -2,6 +2,8 @@
 return array(
     'update' => 'Bijwerken vanaf GitHub',
     'update_one' => 'Deze extra bijwerken',
+    'edit' => 'Pagina bewerken',
+    'preview' => 'Bekijken op de site',
     'build' => 'Catalogus opnieuw genereren',
     'build_hint' => 'Schrijft het JSON-bestand opnieuw met de gegevens van de pagina\'s, zonder GitHub te lezen',
     'search' => 'Zoeken',
