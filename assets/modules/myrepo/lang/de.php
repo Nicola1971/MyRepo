@@ -6,6 +6,8 @@ return array(
     'build_hint' => 'Schreibt die JSON-Datei mit den Daten der Seiten neu, ohne GitHub abzufragen',
     'search' => 'Suchen',
     't_catalog' => 'Im Katalog',
+    't_favorites' => 'Favoriten',
+    't_featured' => 'Hervorgehoben',
     't_excluded' => 'Ausgeschlossen',
     't_all' => 'Alle',
     'copy' => 'Adresse kopieren',

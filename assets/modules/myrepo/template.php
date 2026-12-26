@@ -24,8 +24,8 @@
     </div>
     <div id="mrMessages" aria-live="polite"></div>
     <div class="mr-tabs">
-        <?php foreach (array('catalog' => 't_catalog', 'problems' => 'problems', 'excluded' => 't_excluded', 'all' => 't_all') as $tab => $label) { ?>
-        <button type="button" class="mr-tab" data-tab="<?= $tab ?>" aria-pressed="false"><?= $h($L[$label]) ?> <span class="mr-count">0</span></button>
+        <?php foreach (array('catalog' => 't_catalog', 'favorites' => 't_favorites', 'featured' => 't_featured', 'problems' => 'problems', 'excluded' => 't_excluded', 'all' => 't_all') as $tab => $label) { ?>
+        <button type="button" class="mr-tab" data-tab="<?= $tab ?>" aria-pressed="false"><?php if ($tab === 'favorites') { ?><i class="fa fa-star mr-fav" aria-hidden="true"></i> <?php } elseif ($tab === 'featured') { ?><i class="fa fa-certificate mr-feat" aria-hidden="true"></i> <?php } ?><?= $h($L[$label]) ?> <span class="mr-count">0</span></button>
         <?php } ?>
     </div>
     <div class="mr-scroll">

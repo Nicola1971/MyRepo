@@ -64,6 +64,8 @@
 
     var inTab = {
         catalog: function (r) { return r.included; },
+        favorites: function (r) { return r.favorite; },
+        featured: function (r) { return r.featured; },
         problems: function (r) { return r.problems.length && !r.filter; },
         excluded: function (r) { return r.filter; },
         all: function () { return true; }

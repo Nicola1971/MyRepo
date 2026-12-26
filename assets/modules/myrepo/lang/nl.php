@@ -6,6 +6,8 @@ return array(
     'build_hint' => 'Schrijft het JSON-bestand opnieuw met de gegevens van de pagina\'s, zonder GitHub te lezen',
     'search' => 'Zoeken',
     't_catalog' => 'In de catalogus',
+    't_favorites' => 'Favorieten',
+    't_featured' => 'Uitgelicht',
     't_excluded' => 'Uitgesloten',
     't_all' => 'Alle',
     'copy' => 'Adres kopiëren',

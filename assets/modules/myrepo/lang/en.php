@@ -6,6 +6,8 @@ return array(
     'build_hint' => 'Writes the JSON file again from the pages, without reading GitHub',
     'search' => 'Search',
     't_catalog' => 'In the catalog',
+    't_favorites' => 'Favorites',
+    't_featured' => 'Featured',
     't_excluded' => 'Excluded',
     't_all' => 'All',
     'copy' => 'Copy the address',

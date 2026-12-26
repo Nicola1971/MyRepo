@@ -32,6 +32,7 @@
 .mr-tab {height: 38px; margin: 0; padding: 0 14px !important; line-height: 34px !important; border: 1px solid transparent !important; border-top-width: 3px !important; border-bottom: 0 !important; border-radius: 4px 4px 0 0 !important; background: transparent !important; box-shadow: none !important; color: var(--mr-muted) !important; font-size: 13px; cursor: pointer;}
 .mr-tab:hover {background: var(--mr-soft) !important;}
 .mr-tab[aria-pressed="true"] {background: var(--mr-panel) !important; border-color: var(--mr-accent) var(--mr-line) !important; color: var(--mr-accent) !important; font-weight: 600;}
+.mr-tab .fa {margin: 0 2px 0 0;}
 .mr-count {display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--mr-soft); color: inherit; font-size: 11px; line-height: 18px; text-align: center;}
 .mr-tab:focus-visible, .mr-sort:focus-visible, .mr-plain:focus-visible {outline: 2px solid var(--mr-accent) !important; outline-offset: 1px;}
 

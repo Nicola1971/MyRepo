@@ -6,6 +6,8 @@ return array(
     'build_hint' => 'Réécrit le fichier JSON avec les données des pages, sans lire GitHub',
     'search' => 'Rechercher',
     't_catalog' => 'Dans le catalogue',
+    't_favorites' => 'Favoris',
+    't_featured' => 'À la une',
     't_excluded' => 'Exclus',
     't_all' => 'Tous',
     'copy' => 'Copier l\'adresse',
