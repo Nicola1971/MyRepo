@@ -4,5 +4,6 @@
   "name_in_evo": "MyRepo",
   "category": "Manager",
   "description": "JSON catalogs for MyExtras, from the extras pages of the site and their GitHub releases",
-  "author": "Nicola1971"
+  "author": "Nicola1971",
+  "image": "assets/modules/myrepo/thumb.webp"
 }

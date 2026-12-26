@@ -30,12 +30,13 @@ class MyRepo
             'author'   => $get('author'),
             'max'      => max(1, (int)$get('max_versions', '10')),
             'homepage' => $get('homepage', 'repository'),
+            'images'   => strtolower($get('images', 'all')), // all, page, none
             'ssl'      => strtolower($get('ssl_verify', 'yes')) !== 'no',
             'tv'       => array(),
         );
         foreach (self::$fields as $f) {
-            // "hidden": nome predefinito, così basta creare la TV anche nei siti aggiornati da una versione precedente
-            $this->cfg['tv'][$f] = $get('tv_' . $f, $f === 'hidden' ? 'hidden' : '');
+            // "ExtrasHidden": nome predefinito, così basta creare la TV anche nei siti aggiornati da una versione precedente
+            $this->cfg['tv'][$f] = $get('tv_' . $f, $f === 'hidden' ? 'ExtrasHidden' : '');
         }
         $this->http = new MyRepoHttp($this->cfg['token'], $this->cfg['ssl']);
     }
@@ -90,7 +91,7 @@ class MyRepo
     {
         $out = array();
         foreach ($this->cfg['tv'] as $field => $name) {
-            if ($name !== '' && !isset($this->tvs()[$field]) && !($field === 'hidden' && $name === 'hidden')) { // facoltativa
+            if ($name !== '' && !isset($this->tvs()[$field]) && !($field === 'hidden' && $name === 'ExtrasHidden')) { // facoltativa
                 $out[] = $name;
             }
         }
@@ -259,9 +260,22 @@ class MyRepo
         }
         $changes = $this->saveTvs($doc, $new);
         $shown = function ($d) {
-            return json_encode(array(isset($d['info']) ? $d['info'] : null, isset($d['versions']) ? $d['versions'] : null));
+            return json_encode(array(isset($d['info']) ? $d['info'] : null, isset($d['versions']) ? $d['versions'] : null,
+                isset($d['downloads']) ? (int)$d['downloads'] : 0));
         };
-        return array('error' => array(), 'changes' => $changes, 'clear' => $changes || $shown($old) !== $shown($new));
+        $clear = $changes || $shown($old) !== $shown($new);
+        if ($clear) {
+            // prima la pagina nella cache di Evo: un plugin di cache che la rigenera subito deve trovarla aggiornata
+            $this->modx->clearCache((int)$doc['id']);
+            $this->modx->invokeEvent('OnMyRepoUpdate', array(
+                'id'         => (int)$doc['id'],
+                'repo'       => $doc['repo'],
+                'version'    => empty($new['versions']) ? '' : $new['versions'][0]['version'],
+                'oldVersion' => empty($old['versions']) ? '' : $old['versions'][0]['version'],
+                'changes'    => $changes,
+            ));
+        }
+        return array('error' => array(), 'changes' => $changes, 'clear' => $clear);
     }
 
     private function saveTvs(array $doc, array $data)
@@ -418,8 +432,9 @@ class MyRepo
         if (!preg_match('/^(snippet|plugin|module|chunk|template|tv|bundle|package)s?$/i', $type)) {
             $problems[] = $type === '' ? array('p_no_type') : array('p_type', $type);
         }
-        $image = $this->absolute($tv['image']);
-        if ($image === '' && $man('image') !== '') {
+        // senza immagine MyExtras mostra quella del tipo
+        $image = $this->cfg['images'] === 'none' ? '' : $this->absolute($tv['image']);
+        if ($image === '' && $this->cfg['images'] === 'all' && $man('image') !== '') {
             $image = preg_match('~^https?://~i', $man('image')) ? $man('image')
                 : MyRepoGithub::$raw . '/' . $doc['repo'] . '/HEAD/' . ltrim($man('image'), '/');
         }
@@ -476,14 +491,26 @@ class MyRepo
                 : $this->package($doc);
             $p = $r['package'];
             $last = $p ? $p['versions'][0] : array();
+            $type = $p && isset($p['type']) ? $p['type'] : '';
+            if (!$p) { // esclusi: il tipo serve comunque al filtro del pannello
+                $data = $this->data($doc['repo']);
+                $type = !empty($doc['tv']['type']) ? $doc['tv']['type']
+                    : (isset($data['manifest']['type']) && is_string($data['manifest']['type']) ? $data['manifest']['type'] : '');
+            }
             $rows[] = array(
                 'id'       => $id,
                 'title'    => html_entity_decode((string)$doc['pagetitle'], ENT_QUOTES, 'UTF-8'),
                 'repo'     => $doc['repo'],
-                'type'     => $p && isset($p['type']) ? $p['type'] : '',
+                'type'     => $type,
+                'category' => $p && isset($p['category']) ? $p['category'] : '',
+                'image'    => $p && isset($p['image']) ? $p['image'] : '',
+                'favorite' => !empty($p['favorite']),
+                'featured' => !empty($p['featured']),
                 'version'  => isset($last['version']) ? $last['version'] : '',
                 'date'     => !isset($last['date']) ? '' : ($r['manual'] ? preg_replace('/\s.*$/', '', $last['date'])
                     : $this->modx->toDateFormat(strtotime($last['date'] . ' UTC'), 'dateOnly')),
+                // per l'ordinamento della colonna
+                'sort_date' => !isset($last['date']) ? '' : ($r['manual'] ? (($t = (int)$this->modx->toTimeStamp($last['date'])) ? date('Y-m-d H:i:s', $t) : '') : $last['date']),
                 'versions' => $p ? count($p['versions']) : 0,
                 'manual'   => $r['manual'],
                 'included' => $p !== null,
@@ -507,6 +534,7 @@ class MyRepo
             return array('error' => array('err_catalog_foreign', $this->cfg['catalog']), 'count' => 0);
         }
         $packages = array();
+        $pages = array();
         foreach ($this->extras() as $id => $doc) {
             $r = $this->package($doc);
             if ($p = $r['package']) {
@@ -514,8 +542,15 @@ class MyRepo
                     $p['id'] .= '-' . $id; // stesso alias in cartelle diverse
                 }
                 $packages[strtolower($p['id'])] = $p;
+                $pages[strtolower($p['id'])] = $id;
             }
         }
+        // un oggetto, così le modifiche di un plugin arrivano qui e al plugin successivo
+        $catalog = new stdClass();
+        $catalog->packages = $packages;
+        $catalog->pages = $pages;
+        $this->modx->invokeEvent('OnBeforeMyRepoSave', array('catalog' => $catalog));
+        $packages = is_array($catalog->packages) ? $catalog->packages : $packages;
         if (!$packages) {
             return array('error' => array('err_empty'), 'count' => 0); // mai sostituire un catalogo con uno vuoto
         }
@@ -527,7 +562,30 @@ class MyRepo
         if (!$this->write($file, $json)) {
             return array('error' => array('err_write', $this->cfg['catalog']), 'count' => 0);
         }
+        $this->modx->invokeEvent('OnMyRepoSave', array('file' => $file, 'url' => $this->catalogUrl(), 'count' => count($packages)));
         return array('error' => array(), 'count' => count($packages));
+    }
+
+    // ------------------------------------------------------------------ eventi
+
+    /**
+     * Registra gli eventi di MyRepo, così i plugin li possono usare (gruppo "MyRepo" nella scheda degli eventi):
+     *  OnMyRepoUpdate      dopo la lettura di un extra da GitHub, se è cambiato qualcosa: $id, $repo, $version, $oldVersion, $changes
+     *  OnBeforeMyRepoSave  prima di scrivere il catalogo: $catalog->packages (modificabile), $catalog->pages (id extra => id risorsa)
+     *  OnMyRepoSave        dopo averlo scritto: $file, $url, $count
+     */
+    public function registerEvents()
+    {
+        $names = array('OnMyRepoUpdate', 'OnBeforeMyRepoSave', 'OnMyRepoSave');
+        $table = $this->modx->getFullTableName('system_eventnames');
+        $rs = $this->modx->db->select('name', $table, "name IN ('" . implode("','", $names) . "')");
+        $found = array();
+        while ($r = $this->modx->db->getRow($rs)) {
+            $found[] = $r['name'];
+        }
+        foreach (array_diff($names, $found) as $n) {
+            $this->modx->db->insert(array('name' => $n, 'service' => 6, 'groupname' => 'MyRepo'), $table);
+        }
     }
 
     // ------------------------------------------------------------------ snippet

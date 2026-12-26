@@ -25,6 +25,7 @@ class MyRepoPanel
         }
         $token = $_SESSION['myrepo_token'];
         if ($action === '') {
+            $this->repo->registerEvents();
             $this->page($token);
             return;
         }

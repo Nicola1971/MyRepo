@@ -16,9 +16,9 @@ These are the default templates of the snippet:
 
 ## Placeholders
 
-- `github`: `[+repo+]` `[+url+]` `[+issues_url+]` `[+stars+]` `[+forks+]` `[+issues+]` `[+license+]` `[+pushed+]` (last commit) `[+updated+]` (last reading of GitHub)
+- `github`: `[+repo+]` `[+url+]` `[+issues_url+]` `[+stars+]` `[+forks+]` `[+issues+]` `[+downloads+]` (ZIP files attached to all the releases, empty if none) `[+license+]` `[+pushed+]` (last commit) `[+updated+]` (last reading of GitHub)
 - `changelog`, version: `[+version+]` `[+date+]` `[+date_iso+]` `[+file+]` `[+notes+]` `[+open+]` (`open` for the first version) `[+num+]`
 - `changelog`, container: `[+rows+]` `[+releases_url+]`
-- Labels, in the language of `&lang` (`en`, `it`, `de`, `es`, `fr`, `nl`, `ru`, `uk`): `[+l_stars+]` `[+l_forks+]` `[+l_issues+]` `[+l_license+]` `[+l_pushed+]` `[+l_report+]` `[+l_download+]` `[+l_all+]`
+- Labels, in the language of `&lang` (`en`, `it`, `de`, `es`, `fr`, `nl`, `ru`, `uk`): `[+l_stars+]` `[+l_forks+]` `[+l_issues+]` `[+l_license+]` `[+l_pushed+]` `[+l_report+]` `[+l_download+]` `[+l_downloads+]` `[+l_all+]`
 
 A part that must appear only when a value is not empty goes between `<!-- if license -->` and `<!-- /if license -->`.

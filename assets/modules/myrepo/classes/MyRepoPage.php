@@ -104,6 +104,7 @@ class MyRepoPage
             'issues'     => $i ? $i['issues'] : '',
             'license'    => $i ? $this->h($i['license']) : '',
             'pushed'     => $i ? $this->h($this->date($i['pushed'])) : '',
+            'downloads'  => !empty($this->data['downloads']) ? (int)$this->data['downloads'] : '',
             'updated'    => !empty($this->data['checked']) ? $this->h($this->modx->toDateFormat($this->data['checked'], 'dateOnly')) : '',
         );
         return $this->fill($this->tpl('tpl', 'github.html'), $ph);

@@ -8,22 +8,33 @@
     <link rel="stylesheet" href="<?= $h($base) ?>css/style.css?v=<?= $h($v('css/style.css')) ?>">
 </head>
 <body class="myrepo <?= $h($this->theme()) ?>" data-boot="<?= $h(json_encode($boot, JSON_INVALID_UTF8_SUBSTITUTE)) ?>">
-<h1><i class="fa fa-book"></i> MyRepo <small><?= $h(MYREPO_VERSION) ?></small></h1>
+<h1 class="mr-title"><i class="fa fa-inbox" aria-hidden="true"></i> MyRepo <span class="mr-ver"><?= $h(MYREPO_VERSION) ?></span></h1>
 <div class="mr-main">
     <div class="mr-bar">
-        <button type="button" class="btn btn-success" id="mrUpdate"><i class="fa fa-refresh"></i> <?= $h($L['update']) ?></button>
-        <button type="button" class="btn btn-secondary" id="mrBuild" title="<?= $h($L['build_hint']) ?>"><i class="fa fa-file-code-o"></i> <?= $h($L['build']) ?></button>
+        <button type="button" class="btn btn-success" id="mrUpdate"><i class="fa fa-refresh" aria-hidden="true"></i> <?= $h($L['update']) ?></button>
+        <button type="button" class="btn btn-secondary" id="mrBuild" title="<?= $h($L['build_hint']) ?>"><i class="fa fa-file-code-o" aria-hidden="true"></i> <?= $h($L['build']) ?></button>
         <input type="search" class="form-control" id="mrSearch" placeholder="<?= $h($L['search']) ?>" aria-label="<?= $h($L['search']) ?>">
-        <label><input type="checkbox" id="mrOnly"> <?= $h($L['only_problems']) ?></label>
-        <label id="mrFilteredBox" hidden><input type="checkbox" id="mrFiltered"> <span></span></label>
+        <select class="form-control" id="mrType" aria-label="<?= $h($L['type']) ?>" hidden></select>
     </div>
-    <p class="mr-catalog" id="mrCatalog"></p>
+    <div class="mr-catalog" id="mrCatalog" hidden>
+        <i class="fa fa-link" aria-hidden="true"></i>
+        <span class="mr-url" id="mrUrl"></span>
+        <button type="button" class="mr-plain" id="mrCopy" title="<?= $h($L['copy']) ?>" aria-label="<?= $h($L['copy']) ?>"><i class="fa fa-copy" aria-hidden="true"></i></button>
+        <span class="mr-note" id="mrDate"></span>
+    </div>
     <div id="mrMessages" aria-live="polite"></div>
+    <div class="mr-tabs">
+        <?php foreach (array('catalog' => 't_catalog', 'problems' => 'problems', 'excluded' => 't_excluded', 'all' => 't_all') as $tab => $label) { ?>
+        <button type="button" class="mr-tab" data-tab="<?= $tab ?>" aria-pressed="false"><?= $h($L[$label]) ?> <span class="mr-count">0</span></button>
+        <?php } ?>
+    </div>
     <div class="mr-scroll">
         <table class="table data mr-table">
             <thead><tr>
-                <th><?= $h($L['extra']) ?></th><th><?= $h($L['type']) ?></th><th><?= $h($L['source']) ?></th>
-                <th><?= $h($L['version']) ?></th><th><?= $h($L['date']) ?></th><th><?= $h($L['problems']) ?></th><th></th>
+                <?php foreach (array('title' => 'extra', 'type' => 'type', 'repo' => 'source', 'version' => 'version', 'date' => 'date', 'problems' => 'problems') as $col => $label) { ?>
+                <th data-col="<?= $col ?>"><button type="button" class="mr-sort"><?= $h($L[$label]) ?> <i class="fa fa-sort" aria-hidden="true"></i></button></th>
+                <?php } ?>
+                <th></th>
             </tr></thead>
             <tbody id="mrRows"></tbody>
         </table>

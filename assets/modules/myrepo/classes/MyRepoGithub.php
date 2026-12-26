@@ -61,7 +61,7 @@ class MyRepoGithub
             'pushed'  => self::date(isset($r['pushed_at']) ? $r['pushed_at'] : ''),
         );
 
-        $releases = $this->http->getJson(self::$api . '/repos/' . $repo . '/releases?per_page=' . min(100, $this->max * 2));
+        $releases = $this->http->getJson(self::$api . '/repos/' . $repo . '/releases?per_page=100'); // il massimo: il totale dei download le conta tutte
         if ($releases === null) {
             return null;
         }
@@ -122,8 +122,10 @@ class MyRepoGithub
                 }
             }
         }
+        // la più recente per data, non per numero: un numero sbagliato (2.0.41 al posto di 2.0.4.1) resterebbe per sempre
+        // l'ultima versione. I tag non hanno data: per loro conta il numero.
         usort($versions, function ($a, $b) {
-            return version_compare($b['version'], $a['version']);
+            return strcmp($b['date'], $a['date']) ?: version_compare($b['version'], $a['version']);
         });
         $out['versions'] = array_slice($versions, 0, $this->max);
         return $out;
