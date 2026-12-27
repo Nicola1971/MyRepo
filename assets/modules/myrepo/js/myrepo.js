@@ -35,6 +35,12 @@
             var ul = el('ul');
             list.forEach(function (t) { ul.appendChild(el('li', '', t)); });
             box.appendChild(ul);
+            var x = el('button', 'mr-close', '×');
+            x.type = 'button';
+            x.title = L.close;
+            x.setAttribute('aria-label', L.close);
+            x.addEventListener('click', function () { box.parentNode.removeChild(box); });
+            box.insertBefore(x, box.firstChild);
         }
         $('mrMessages').appendChild(box);
         return box;
@@ -173,7 +179,11 @@
             tr.appendChild(el('td', 'mr-nowrap', r.date));
             if (document.querySelector('th[data-col="downloads"]')) {
                 td = el('td', 'mr-nowrap', String(r.downloads));
-                if (r.downloads_sum) { td.appendChild(el('div', 'mr-sub', r.downloads_sum)); }
+                if (r.downloads_sum && r.downloads_detail) {
+                    td.appendChild(el('div', 'mr-sub', r.downloads_sum));
+                } else if (r.downloads_sum) {
+                    td.title = r.downloads_sum; // download di partenza + GitHub, solo passando con il mouse
+                }
                 tr.appendChild(td);
             }
             td = el('td');

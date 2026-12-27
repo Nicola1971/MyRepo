@@ -14,6 +14,7 @@ return array(
     't_all' => 'All',
     'copy' => 'Copy the address',
     'copied' => 'Copied',
+    'close' => 'Close',
     'favorite' => 'Favorite',
     'featured' => 'Featured',
     'f_tv' => 'Hidden: on the site, but not in the catalog',

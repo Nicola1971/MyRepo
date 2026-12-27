@@ -33,6 +33,7 @@ class MyRepo
             'images'   => strtolower($get('images', 'all')), // all, page, none
             // no, panel (colonna nel pannello), all (anche pagine e catalogo): il totale è parziale finché le release non hanno uno ZIP allegato
             'downloads' => in_array(strtolower($get('downloads', 'no')), array('panel', 'all'), true) ? strtolower($get('downloads')) : 'no',
+            'downloads_detail' => strtolower($get('downloads_detail', 'no')) === 'yes',
             'ssl'      => strtolower($get('ssl_verify', 'yes')) !== 'no',
             'tv'       => array(),
         );
@@ -541,6 +542,7 @@ class MyRepo
                 'versions' => $p ? count($p['versions']) : 0,
                 'downloads' => $downloads || $attached || $base ? $base + $downloads : '',
                 // partenza + GitHub ("–" se nessuno ZIP allegato)
+                'downloads_detail' => $this->cfg['downloads_detail'],
                 'downloads_sum' => $base ? $base . ' + ' . ($downloads || $attached ? $downloads : '–') : '',
                 'manual'   => $r['manual'],
                 'included' => $p !== null,

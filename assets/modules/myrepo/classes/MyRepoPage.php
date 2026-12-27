@@ -139,25 +139,97 @@ class MyRepoPage
         return $this->fill($this->tpl('outerTpl', 'changelog.outer.html'), array('rows' => $rows, 'releases_url' => $all));
     }
 
-    /** Note della release: Markdown → HTML sicuro */
+    /** Note della release: Markdown (anche con HTML, come su GitHub) → HTML ripulito */
     private function notes($md, $version)
     {
-        // il titolo iniziale che ripete la versione ("## MyExtras 1.7.0") è già nell'intestazione
-        $md = preg_replace('/\A\s*#{1,6}[^\r\n]*' . preg_quote($version, '/') . '[^\r\n]*(?:\R|\z)/', '', (string)$md);
-        if (trim($md) === '') {
+        if (trim((string)$md) === '') {
             return '';
         }
         if (!class_exists('Parsedown')) {
             require_once __DIR__ . '/lib/Parsedown.php';
         }
         $p = new Parsedown();
-        $p->setSafeMode(true);
         $p->setBreaksEnabled(true);
-        $html = $p->text($md);
+        $html = $this->clean($p->text($md));
+        // il titolo iniziale che ripete la versione ("## MyExtras 1.7.0") è già nell'intestazione
+        $html = preg_replace('~\A\s*<(h[1-6])\b[^>]*>(?:(?!</h).)*' . preg_quote($version, '~') . '(?:(?!</h).)*</\1>\s*~su', '', $html);
         // titoli più piccoli, per non alterare la struttura e l'indice della pagina
         $html = preg_replace('~<(/?)h[1-3]\b~', '<$1h5', $html);
         $html = preg_replace('~<(/?)h[46]\b~', '<$1h6', $html);
         $html = str_replace('<img ', '<img class="img-fluid" loading="lazy" ', $html);
+        $html = preg_replace('~<table\b~', '<table class="table table-sm"', $html);
         return self::inert($html);
+    }
+
+    /** Solo tag e attributi innocui: niente script, stili, eventi o "javascript:"; link e immagini relativi verso GitHub */
+    private function clean($html)
+    {
+        if (!class_exists('DOMDocument')) {
+            return nl2br(htmlspecialchars(strip_tags($html), ENT_QUOTES, 'UTF-8', false));
+        }
+        $tags = array('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code', 'pre',
+            'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span', 'sup', 'sub',
+            'kbd', 'details', 'summary');
+        $drop = array('script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'link', 'meta',
+            'title', 'template', 'noscript', 'svg', 'math');
+        $attrs = array('href', 'src', 'alt', 'title', 'width', 'height', 'align', 'colspan', 'rowspan', 'start');
+        $base = 'https://github.com/' . $this->data['repo'] . '/';
+        $doc = new DOMDocument();
+        $old = libxml_use_internal_errors(true);
+        // gli eventuali <html> e <body> delle note (testo incollato da un editor) sono solo contenitori
+        $html = preg_replace('~</?(?:html|head|body)\b[^>]*>~i', '', $html);
+        $doc->loadHTML('<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' . $html . '</body></html>');
+        libxml_clear_errors();
+        libxml_use_internal_errors($old);
+        $body = $doc->getElementsByTagName('body')->item(0);
+        if (!$body) {
+            return '';
+        }
+        $walk = function ($node) use (&$walk, $tags, $drop, $attrs, $base) {
+            foreach (iterator_to_array($node->childNodes) as $c) {
+                if ($c->nodeType === XML_TEXT_NODE) {
+                    continue;
+                }
+                $tag = strtolower($c->nodeName);
+                if ($c->nodeType !== XML_ELEMENT_NODE || in_array($tag, $drop, true)) {
+                    $node->removeChild($c);
+                    continue;
+                }
+                $walk($c);
+                if (!in_array($tag, $tags, true)) {
+                    while ($c->firstChild) {
+                        $node->insertBefore($c->firstChild, $c);
+                    }
+                    $node->removeChild($c);
+                    continue;
+                }
+                foreach (iterator_to_array($c->attributes) as $a) {
+                    $lang = $tag === 'code' && $a->nodeName === 'class' && strpos($a->nodeValue, 'language-') === 0;
+                    if (!$lang && !in_array(strtolower($a->nodeName), $attrs, true)) {
+                        $c->removeAttribute($a->nodeName);
+                    }
+                }
+                foreach (array('href' => 'blob/HEAD/', 'src' => 'raw/HEAD/') as $name => $dir) {
+                    if (!$c->hasAttribute($name)) {
+                        continue;
+                    }
+                    $url = trim($c->getAttribute($name));
+                    if (!preg_match('~^(?:https?://|mailto:|#)~i', $url)) {
+                        $url = $url === '' || preg_match('~^(?:[^/?#]*:|//)~', $url) ? '' : $base . $dir . ltrim(preg_replace('~^\./~', '', $url), '/');
+                    }
+                    if ($url === '') {
+                        $c->removeAttribute($name);
+                    } else {
+                        $c->setAttribute($name, $url);
+                    }
+                }
+            }
+        };
+        $walk($body);
+        $out = '';
+        foreach ($body->childNodes as $c) {
+            $out .= $doc->saveHTML($c);
+        }
+        return trim($out);
     }
 }

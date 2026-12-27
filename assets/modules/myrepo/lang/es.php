@@ -14,6 +14,7 @@ return array(
     't_all' => 'Todos',
     'copy' => 'Copiar la dirección',
     'copied' => 'Copiada',
+    'close' => 'Cerrar',
     'favorite' => 'Favorito',
     'featured' => 'Destacado',
     'f_tv' => 'Oculto: en el sitio, pero no en el catálogo',

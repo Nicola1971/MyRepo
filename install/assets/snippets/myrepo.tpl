@@ -5,11 +5,11 @@
  * Changelog and GitHub box for the page of an extra, from the data saved by the MyRepo module
  *
  * @category    snippet
- * @version     1.0.2
+ * @version     1.0.3
  * @author      Nicola Lambathakis http://www.tattoocms.it/
  * @internal    @modx_category Manager and Admin
  * @internal    @installset base
- * @lastupdate  25/12/2026
+ * @lastupdate  27/12/2026
  * @documentation https://github.com/Nicola1971/MyRepo/
  * @reportissues https://github.com/Nicola1971/MyRepo/issues
  */

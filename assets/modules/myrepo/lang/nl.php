@@ -14,6 +14,7 @@ return array(
     't_all' => 'Alle',
     'copy' => 'Adres kopiëren',
     'copied' => 'Gekopieerd',
+    'close' => 'Sluiten',
     'favorite' => 'Favoriet',
     'featured' => 'Uitgelicht',
     'f_tv' => 'Verborgen: op de site, maar niet in de catalogus',
