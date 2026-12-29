@@ -1,5 +1,5 @@
 <?php
-/** MyRepoPanel — pagina del modulo e azioni chieste dal browser (list, sync, build) */
+/** MyRepoPanel — pagina del modulo e azioni chieste dal browser (list, sync, build, pdf) */
 class MyRepoPanel
 {
     private $modx;
@@ -52,7 +52,35 @@ class MyRepoPanel
                 'done'  => sprintf($this->lang['done'], $b['count']),
             )));
         }
+        if ($action === 'pdf') {
+            $this->pdf();
+        }
         $this->json(array('error' => 'action'));
+    }
+
+    /** PDF dell'esportazione: colonne e righe arrivano dal browser, già filtrate e ordinate (JSON in base64: Evo ripulisce i tag nei POST) */
+    private function pdf()
+    {
+        $d = isset($_POST['data']) && is_string($_POST['data']) ? json_decode((string)base64_decode($_POST['data']), true) : null;
+        if (empty($d['head']) || !isset($d['rows'], $d['about']) || !is_array($d['head']) || !is_array($d['rows'])) {
+            $this->json(array('error' => $this->lang['err_answer']));
+        }
+        if (!function_exists('mb_ord')) {
+            $this->json(array('error' => $this->lang['err_mbstring']));
+        }
+        require_once __DIR__ . '/MyRepoPdf.php';
+        $pdf = new MyRepoPdf($this->config('site_name'), array((string)$d['about']), array_values($d['head']));
+        foreach ($d['rows'] as $row) {
+            $pdf->row((array)$row);
+        }
+        $content = $pdf->finish();
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        header('Content-Type: application/pdf');
+        header('Cache-Control: no-store');
+        echo $content;
+        exit;
     }
 
     private function listing()

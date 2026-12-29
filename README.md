@@ -2,7 +2,7 @@
 
 **From your extras to a ready-to-use catalog**
 
-Module, plugin and snippet for Evolution CMS that publish a JSON catalog for [MyExtras](https://github.com/Nicola1971/MyExtras) from the extras pages of your site. Each extra is a page with its template variables: MyRepo reads its GitHub releases, updates version, release date and download link on the page, and writes the catalog with all the versions. The snippet shows the changelog and the GitHub data of the extra on its page.
+Module, plugin and snippet for Evolution CMS that publish a JSON catalog for [MyExtras](https://github.com/Nicola1971/MyExtras) from the extras pages of your site. Each extra is a page with its template variables: MyRepo reads its GitHub releases, updates version, release date and download link on the page, and writes the catalog with all the versions. The snippet shows the changelog and the GitHub data of the extra on its page. The list of the extras can be exported to CSV, Markdown, HTML and PDF.
 
 [MakeExtras](https://github.com/Nicola1971/MakeExtras) creates the extras, MyRepo publishes them, MyExtras installs them.
 

@@ -13,8 +13,30 @@
     <div class="mr-bar">
         <button type="button" class="btn btn-success" id="mrUpdate"><i class="fa fa-refresh" aria-hidden="true"></i> <?= $h($L['update']) ?></button>
         <button type="button" class="btn btn-secondary" id="mrBuild" title="<?= $h($L['build_hint']) ?>"><i class="fa fa-file-code-o" aria-hidden="true"></i> <?= $h($L['build']) ?></button>
+        <button type="button" class="btn btn-secondary" id="mrExport" aria-expanded="false" aria-controls="mrExportBox"><i class="fa fa-download" aria-hidden="true"></i> <?= $h($L['export']) ?></button>
         <input type="search" class="form-control" id="mrSearch" placeholder="<?= $h($L['search']) ?>" aria-label="<?= $h($L['search']) ?>">
         <select class="form-control" id="mrType" aria-label="<?= $h($L['type']) ?>" hidden></select>
+    </div>
+    <div class="mr-export" id="mrExportBox" hidden>
+        <div class="mr-export-head"><strong id="mrExportCount"></strong> <span class="mr-note"><?= $h($L['export_hint']) ?></span></div>
+        <div class="mr-cols">
+            <?php foreach (array('title' => 'extra', 'type' => 'type', 'category' => 'category', 'version' => 'version', 'date' => 'date', 'description' => 'description',
+                'repo' => 'source', 'url' => 'page', 'file' => 'file', 'file_url' => 'file_url') + ($this->repo->showDownloads() ? array('downloads' => 'l_downloads') : array())
+                + array('problems' => 'problems') as $col => $label) { ?>
+            <label><input type="checkbox" value="<?= $col ?>"> <span><?= $h($L[$label]) ?></span></label>
+            <?php } ?>
+        </div>
+        <div class="mr-export-foot">
+            <select class="form-control" id="mrFormat" aria-label="<?= $h($L['format']) ?>">
+                <option value="csv">CSV (,)</option>
+                <option value="excel">CSV (;) Excel</option>
+                <option value="md">Markdown</option>
+                <option value="html">HTML</option>
+                <option value="pdf">PDF</option>
+            </select>
+            <button type="button" class="btn btn-success" id="mrSave"><i class="fa fa-download" aria-hidden="true"></i> <?= $h($L['l_download']) ?></button>
+            <button type="button" class="btn btn-secondary" id="mrCopyText"><i class="fa fa-copy" aria-hidden="true"></i> <span><?= $h($L['copy_text']) ?></span></button>
+        </div>
     </div>
     <div class="mr-catalog" id="mrCatalog" hidden>
         <i class="fa fa-link" aria-hidden="true"></i>

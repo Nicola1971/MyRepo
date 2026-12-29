@@ -532,6 +532,8 @@ class MyRepo
                 'type'     => $type,
                 'category' => $p && isset($p['category']) ? $p['category'] : '',
                 'image'    => $p && isset($p['image']) ? $p['image'] : '',
+                'description' => $p && isset($p['description']) ? $p['description'] : '',
+                'file'     => isset($last['file']) ? $last['file'] : '',
                 'favorite' => !empty($p['favorite']),
                 'featured' => !empty($p['featured']),
                 'version'  => isset($last['version']) ? $last['version'] : '',

@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     var boot = JSON.parse(document.body.getAttribute('data-boot'));
-    var L = boot.lang, rows = [], busy = false, tab = '';
+    var L = boot.lang, rows = [], shown = [], busy = false, tab = '';
     var $ = function (id) { return document.getElementById(id); };
 
     function el(tag, cls, text) {
@@ -146,8 +146,10 @@
         });
         var q = $('mrSearch').value.trim().toLowerCase(), body = $('mrRows');
         body.textContent = '';
+        shown = [];
         sorted().forEach(function (r) {
             if (!inTab[tab](r) || !ofType(r) || (q && (r.title + ' ' + r.repo + ' ' + r.type + ' ' + r.category).toLowerCase().indexOf(q) < 0)) { return; }
+            shown.push(r);
             var tr = el('tr', r.included ? '' : 'mr-out'), td = el('td');
             var cell = el('div', 'mr-extra'), name = el('div');
             cell.appendChild(thumb(r));
@@ -213,6 +215,7 @@
             e.appendChild(c);
             body.appendChild(e);
         }
+        exportState();
     }
 
     function show(d) {
@@ -282,17 +285,146 @@
     });
 
     // execCommand: la copia moderna richiede https, che in locale spesso manca
-    $('mrCopy').onclick = function () {
+    function copy(text) {
         var t = el('textarea', 'mr-offscreen');
-        t.value = $('mrUrl').textContent;
+        t.value = text;
         document.body.appendChild(t);
         t.select();
-        if (document.execCommand('copy')) {
+        var ok = document.execCommand('copy');
+        t.remove();
+        return ok;
+    }
+
+    // esportazione: gli extras mostrati in tabella, con lo stesso ordine; colonne e formato ricordati nel browser
+    var exportBoxes = [].slice.call(document.querySelectorAll('.mr-cols input'));
+    var exportSaved = {cols: ['title', 'type', 'category', 'version', 'date', 'description', 'repo'], format: 'excel'};
+    try { exportSaved = Object.assign(exportSaved, JSON.parse(localStorage.getItem('myrepo_export'))); } catch (e) {}
+    exportBoxes.forEach(function (b) { b.checked = exportSaved.cols.indexOf(b.value) >= 0; });
+    $('mrFormat').value = exportSaved.format;
+    if (!$('mrFormat').value) { $('mrFormat').value = 'excel'; }
+
+    function exportCols() {
+        return exportBoxes.filter(function (b) { return b.checked; });
+    }
+
+    function exportState() {
+        $('mrExportCount').textContent = L.n_export.replace('%d', shown.length);
+        $('mrSave').disabled = $('mrCopyText').disabled = !shown.length || !exportCols().length;
+        $('mrCopyText').hidden = $('mrFormat').value === 'pdf';
+    }
+
+    // cella: [testo, indirizzo del link]
+    function exportCell(r, col) {
+        switch (col) {
+            case 'title': return [r.title, r.url];
+            case 'type': return [typeOf(r) === 'other' ? r.type : typeOf(r), ''];
+            case 'repo': return [r.repo, r.repo ? 'https://github.com/' + r.repo : ''];
+            case 'url': return [r.url, r.url];
+            case 'file': return [r.file ? r.file.split('/').pop() : '', r.file];
+            case 'file_url': return [r.file, r.file];
+            case 'problems': return [r.problems.concat(r.filter || []).join('; '), ''];
+            default: return [String(r[col] === undefined ? '' : r[col]).replace(/\s+/g, ' ').trim(), ''];
+        }
+    }
+
+    function exportText(format, whole) {
+        var cols = exportCols(), head = cols.map(function (b) { return b.parentNode.textContent.trim(); });
+        var data = shown.map(function (r) { return cols.map(function (b) { return exportCell(r, b.value); }); });
+        if (format === 'csv' || format === 'excel') {
+            var quote = function (t) {
+                // una formula deve restare testo nel foglio di calcolo
+                return '"' + (/^[=+@-]/.test(t) && isNaN(t) ? "'" + t : t).replace(/"/g, '""') + '"';
+            };
+            return [head.map(quote)].concat(data.map(function (row) {
+                return row.map(function (c, i) { return quote(cols[i].value === 'repo' ? c[1] : c[0]); });
+            })).map(function (row) { return row.join(format === 'csv' ? ',' : ';'); }).join('\r\n') + '\r\n';
+        }
+        if (format === 'md') {
+            var plain = function (t) { return t.replace(/[\\|\[\]]/g, '\\$&').replace(/</g, '&lt;'); };
+            return [head.map(plain), head.map(function () { return '---'; })].concat(data.map(function (row) {
+                return row.map(function (c) { return c[1] ? '[' + plain(c[0]) + '](' + c[1].replace(/[()\s|]/g, encodeURIComponent).replace(/\(/g, '%28').replace(/\)/g, '%29') + ')' : plain(c[0]); });
+            })).map(function (row) { return '| ' + row.join(' | ') + ' |'; }).join('\n') + '\n';
+        }
+        var safe = function (t) {
+            t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            return t.replace(/\[(?=[\[!*+(~])/g, '&#91;').replace(/\{(?=\{)/g, '&#123;'); // tag di Evo: restano testo
+        };
+        var html = '<div class="table-responsive">\n<table class="table table-striped">\n<thead>\n<tr>' + head.map(function (t) { return '<th>' + safe(t) + '</th>'; }).join('')
+            + '</tr>\n</thead>\n<tbody>\n' + data.map(function (row) {
+                return '<tr>' + row.map(function (c) { return '<td>' + (c[1] ? '<a href="' + safe(c[1]) + '">' + safe(c[0]) + '</a>' : safe(c[0])) + '</td>'; }).join('') + '</tr>\n';
+            }).join('') + '</tbody>\n</table>\n</div>\n';
+        return whole ? '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>' + safe(L.export_title) + '</title>\n</head>\n<body>\n' + html + '</body>\n</html>\n' : html;
+    }
+
+    function saveFile(blob, ext) {
+        var a = el('a'), d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+        a.href = URL.createObjectURL(blob);
+        a.download = 'extras_' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    }
+
+    // che cosa contiene l'elenco: scheda, tipo e ricerca attivi
+    function exportAbout() {
+        var t = document.querySelector('.mr-tab[aria-pressed="true"]').cloneNode(true), s = $('mrType'), q = $('mrSearch').value.trim();
+        t.querySelector('.mr-count').remove();
+        return [t.textContent.trim(), s.value ? s.options[s.selectedIndex].text : '', q ? '"' + q + '"' : '', L.n_export.replace('%d', shown.length)].filter(Boolean).join(' · ');
+    }
+
+    function savePdf() {
+        var cols = exportCols(), data = {
+            about: exportAbout(),
+            head: cols.map(function (b) { return b.parentNode.textContent.trim(); }),
+            rows: shown.map(function (r) { return cols.map(function (b) { return exportCell(r, b.value); }); })
+        };
+        var f = new FormData();
+        Object.keys(boot.post).forEach(function (k) { f.append(k, boot.post[k]); });
+        f.append('action', 'pdf');
+        f.append('data', btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+        $('mrSave').disabled = true;
+        fetch(boot.url, {method: 'POST', body: f, credentials: 'same-origin'}).then(function (r) {
+            if ((r.headers.get('Content-Type') || '').indexOf('application/pdf') === 0) { return r.blob(); }
+            return r.text().then(function (t) {
+                var e = L.err_answer;
+                try { e = JSON.parse(t).error || e; } catch (x) {}
+                throw new Error(e);
+            });
+        }).then(function (b) { saveFile(b, 'pdf'); }).catch(fail).then(exportState);
+    }
+
+    $('mrExport').onclick = function () {
+        var open = $('mrExportBox').hidden;
+        $('mrExportBox').hidden = !open;
+        $('mrExport').setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    $('mrExportBox').addEventListener('change', function () {
+        exportState();
+        try { localStorage.setItem('myrepo_export', JSON.stringify({cols: exportCols().map(function (b) { return b.value; }), format: $('mrFormat').value})); } catch (e) {}
+    });
+    $('mrSave').onclick = function () {
+        var format = $('mrFormat').value;
+        if (format === 'pdf') { savePdf(); return; }
+        // Excel riconosce UTF-8 solo con il BOM
+        var type = {csv: 'text/csv', excel: 'text/csv', md: 'text/markdown', html: 'text/html'}[format];
+        saveFile(new Blob([(format === 'excel' ? '\ufeff' : '') + exportText(format, true)], {type: type + ';charset=utf-8'}), format === 'excel' ? 'csv' : format);
+    };
+    $('mrCopyText').onclick = function () {
+        if (copy(exportText($('mrFormat').value, false))) {
+            var s = $('mrCopyText').querySelector('span');
+            s.textContent = L.copied;
+            setTimeout(function () { s.textContent = L.copy_text; }, 1500);
+        }
+        $('mrCopyText').focus();
+    };
+
+    $('mrCopy').onclick = function () {
+        if (copy($('mrUrl').textContent)) {
             $('mrCopy').firstElementChild.className = 'fa fa-check';
             $('mrCopy').title = L.copied;
             setTimeout(function () { $('mrCopy').firstElementChild.className = 'fa fa-copy'; $('mrCopy').title = L.copy; }, 1500);
         }
-        t.remove();
         $('mrCopy').focus();
     };
 
