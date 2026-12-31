@@ -81,6 +81,7 @@ return array(
     'type_module' => 'Модули',
     'type_template' => 'Шаблоны',
     'type_tv' => 'TV-параметры',
+    'type_theme' => 'Темы менеджера',
     'type_bundle' => 'Наборы',
     'type_other' => 'Другое',
     // snippet (&lang)

@@ -81,6 +81,7 @@ return array(
     'type_module' => 'Modules',
     'type_template' => 'Templates',
     'type_tv' => 'TVs',
+    'type_theme' => 'Thèmes du manager',
     'type_bundle' => 'Bundles',
     'type_other' => 'Autres',
     // snippet (&lang)

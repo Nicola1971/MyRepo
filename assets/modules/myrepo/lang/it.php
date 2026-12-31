@@ -76,6 +76,7 @@ return array(
     'type_module' => 'Moduli',
     'type_template' => 'Template',
     'type_tv' => 'TV',
+    'type_theme' => 'Temi del manager',
     'type_bundle' => 'Bundle',
     'type_other' => 'Altro',
     // snippet (&lang)

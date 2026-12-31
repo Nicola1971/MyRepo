@@ -82,6 +82,7 @@ th[aria-sort$="ending"] .mr-sort i {opacity: 1;}
 .mr-type-module {--a: #e8833a; --b: #c2651f;}
 .mr-type-template {--a: #1aa3b5; --b: #127a88;}
 .mr-type-tv {--a: #d4477f; --b: #a83262;}
+.mr-type-theme {--a: #4a5fd0; --b: #3443a0;}
 .mr-type-bundle {--a: #4f5b6b; --b: #343d49;}
 .mr-type-other {--a: #9aa3ae; --b: #76808c;}
 .mr-badge {white-space: nowrap;}

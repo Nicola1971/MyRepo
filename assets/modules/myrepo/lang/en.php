@@ -76,6 +76,7 @@ return array(
     'type_module' => 'Modules',
     'type_template' => 'Templates',
     'type_tv' => 'TVs',
+    'type_theme' => 'Manager Themes',
     'type_bundle' => 'Bundles',
     'type_other' => 'Other',
     // snippet (&lang)

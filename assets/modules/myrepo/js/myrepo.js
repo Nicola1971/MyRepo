@@ -76,7 +76,7 @@
         excluded: function (r) { return r.filter; },
         all: function () { return true; }
     };
-    var types = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'bundle', 'other'];
+    var types = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'theme', 'bundle', 'other'];
 
     function ofType(r) {
         return !$('mrType').value || typeOf(r) === $('mrType').value;
@@ -91,11 +91,11 @@
         s.hidden = present.length < 2;
     }
 
-    var icons = {snippet: 'code', chunk: 'th-large', plugin: 'plug', module: 'cube', template: 'columns', tv: 'list-alt', bundle: 'archive'};
+    var icons = {snippet: 'code', chunk: 'th-large', plugin: 'plug', module: 'cube', template: 'columns', tv: 'list-alt', theme: 'paint-brush', bundle: 'archive'};
 
     function typeOf(r) {
         var t = r.type.toLowerCase().replace(/s$/, '');
-        t = t === 'package' ? 'bundle' : t;
+        t = t === 'package' ? 'bundle' : (t === 'manager theme' ? 'theme' : t);
         return icons[t] ? t : 'other';
     }
 

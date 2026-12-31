@@ -451,7 +451,7 @@ class MyRepo
 
         $title = $text($doc['pagetitle']);
         $type = $first(array($tv['type'], $man('type')));
-        if (!preg_match('/^(snippet|plugin|module|chunk|template|tv|bundle|package)s?$/i', $type)) {
+        if (!preg_match('/^(snippet|plugin|module|chunk|template|tv|bundle|package|(manager )?theme)s?$/i', $type)) {
             $problems[] = $type === '' ? array('p_no_type') : array('p_type', $type);
         }
         // senza immagine MyExtras mostra quella del tipo
@@ -466,7 +466,8 @@ class MyRepo
             'id'           => $doc['alias'] !== '' ? $doc['alias'] : 'extra-' . $doc['id'],
             'title'        => $title,
             'type'         => $type,
-            'element_type' => $man('element_type'),
+            // un tema si riconosce tra gli extra installati dal suo plugin
+            'element_type' => $first(array($man('element_type'), preg_match('/^(manager )?themes?$/i', $type) ? 'plugin' : '')),
             'name_in_evo'  => $first(array($tv['name'], $man('name_in_evo'), $man('name_in_modx'), $title)),
             'category'     => str_replace('||', ', ', $first(array($tv['category'], $man('category')))),
             'description'  => $first(array($man('description'), $text($doc['introtext']), $text($doc['description']))),
