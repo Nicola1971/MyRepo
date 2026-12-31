@@ -149,6 +149,9 @@ class MyRepoPanel
         $v = function ($f) use ($dir) {
             return MYREPO_VERSION . '-' . (int)@filemtime($dir . $f);
         };
+        // colori e stili del tema del manager, come nelle altre pagine
+        $evt = $this->modx->invokeEvent('OnManagerMainFrameHeaderHTMLBlock');
+        $head = is_array($evt) ? implode("\n", $evt) : '';
         include $dir . 'template.php';
     }
 }

@@ -6,6 +6,8 @@
     <title>MyRepo</title>
     <link rel="stylesheet" href="media/style/<?= $theme ?>/style.css">
     <link rel="stylesheet" href="<?= $h($base) ?>css/style.css?v=<?= $h($v('css/style.css')) ?>">
+    <?= $head ?>
+
 </head>
 <body class="myrepo <?= $h($this->theme()) ?>" data-boot="<?= $h(json_encode($boot, JSON_INVALID_UTF8_SUBSTITUTE)) ?>">
 <h1 class="mr-title"><i class="fa fa-inbox" aria-hidden="true"></i> MyRepo <span class="mr-ver"><?= $h(MYREPO_VERSION) ?></span></h1>
